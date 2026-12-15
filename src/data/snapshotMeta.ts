@@ -33,7 +33,7 @@ const META_OVERRIDES: Record<number, MetaOverride> = {
       `Última actualización: ${asOfLabel}. Las tarifas son correctas a esta fecha.`,
       `Los bloques mensuales y las cuotas domésticas 1–1F de 2026 provienen del Oficio SHCP 349-B-1-070 (TFSB / Factor de Ajuste). El ${asOfLabel} se descargaron del portal CFE las páginas Tarifa 1 y 1A–1F (12 meses; verano y fuera) y las seis regiones DAC.`,
       SUMMER_WINDOW_NOTE,
-      `DAC: cuotas regionales oficiales mes a mes (${dacRangeLabel ?? 'sin meses publicados'}) del portal CFE / oficios SHCP; agosto = Oficio 349-B-1-078. Septiembre aparece en el selector del portal pero aún no publica tablas de cuotas.`,
+      `DAC: cuotas regionales oficiales mes a mes (${dacRangeLabel ?? 'sin meses publicados'}) del portal CFE / oficios SHCP. Se sincronizan automáticamente con el portal (npm run sync:cfe-rates); un mes entra solo cuando CFE publica sus tablas.`,
       ...COMMON_NOTES,
     ],
   },

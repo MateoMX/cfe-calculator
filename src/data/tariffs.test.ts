@@ -41,7 +41,8 @@ describe('tariff snapshot registry', () => {
 
 describe('tariff snapshot integrity', () => {
   it('has metadata, official links, and all domestic tariffs', () => {
-    expect(TARIFF_SNAPSHOT_META.asOf).toBe('2026-08-17')
+    expect(TARIFF_SNAPSHOT_META.asOf).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(TARIFF_SNAPSHOT_META.asOf).toBe(RATES_2026.asOf)
     expect(TARIFF_SNAPSHOT_META.year).toBe(2026)
     expect(TARIFF_SNAPSHOT_META.sourceUrl).toMatch(/^https:\/\//)
     expect(TARIFF_SNAPSHOT_META.agreementsUrl).toMatch(/^https:\/\//)
@@ -180,11 +181,13 @@ describe('tariff snapshot integrity', () => {
     }
   })
 
-  it('includes official monthly DAC schedules and exposes August as the latest published rates', () => {
-    expect(DAC_MONTHLY_SCHEDULES.map((schedule) => schedule.month)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8,
-    ])
-    expect(getTariffSnapshot(2026)?.dacMonthlySchedules).toHaveLength(8)
+  it('includes official monthly DAC schedules and exposes the latest published month as current rates', () => {
+    const months = DAC_MONTHLY_SCHEDULES.map((schedule) => schedule.month)
+    // Published months are consecutive from January; at least Jan–Aug 2026 are known.
+    expect(months).toEqual(Array.from({ length: months.length }, (_, index) => index + 1))
+    expect(months.length).toBeGreaterThanOrEqual(8)
+    expect(getTariffSnapshot(2026)?.dacMonthlySchedules).toHaveLength(months.length)
+    const latest = DAC_MONTHLY_SCHEDULES.at(-1)
 
     const january = DAC_MONTHLY_SCHEDULES.find((schedule) => schedule.month === 1)
     const may = DAC_MONTHLY_SCHEDULES.find((schedule) => schedule.month === 5)
@@ -209,15 +212,16 @@ describe('tariff snapshot integrity', () => {
       energySummer: 6.63,
     })
 
-    expect(DAC_REGIONS).toEqual(august?.regions)
+    expect(
+      august?.regions.find((region) => region.regionId === 'baja-california')?.energyNonSummer,
+    ).toBe(5.536)
+    expect(
+      august?.regions.find((region) => region.regionId === 'baja-california-sur')?.energyNonSummer,
+    ).toBe(5.536)
+
+    expect(DAC_REGIONS).toEqual(latest?.regions)
     expect(DAC_REGIONS).toHaveLength(6)
     expect(new Set(DAC_REGIONS.map((region) => region.regionId)).size).toBe(6)
-    expect(DAC_REGIONS.find((region) => region.regionId === 'baja-california')?.energyNonSummer).toBe(
-      5.536,
-    )
-    expect(
-      DAC_REGIONS.find((region) => region.regionId === 'baja-california-sur')?.energyNonSummer,
-    ).toBe(5.536)
     expect(DAC_REGIONS.find((region) => region.regionId === 'central')?.energyNonSummer).toBeNull()
   })
 })
@@ -232,7 +236,12 @@ describe('year-aware rate helpers and snapshot builder', () => {
 
   it('resolves DAC schedules by rate month, falling back to the latest earlier month', () => {
     expect(getDacScheduleFor(2026, 3)).toMatchObject({ exact: true, schedule: { year: 2026, month: 3 } })
-    expect(getDacScheduleFor(2026, 10)).toMatchObject({ exact: false, schedule: { month: 8 } })
+    const latest = DAC_MONTHLY_SCHEDULES.at(-1)!
+    // A month far beyond the data falls back to the latest published month.
+    expect(getDacScheduleFor(2099, 12)).toMatchObject({
+      exact: false,
+      schedule: { year: latest.year, month: latest.month },
+    })
     expect(getDacScheduleFor(2025, 12)).toMatchObject({ exact: false, schedule: { month: 1 } })
   })
 

@@ -16,6 +16,8 @@ import {
   splitPeriodKwhBySeasonDays,
 } from './billing'
 import { createEmptyInput, estimateBill, resizeHistoryForCycle } from './estimate'
+import { getAvailableTariffYears, getTariffSnapshot } from '../data/tariffs'
+import { formatMonthLabel } from '../i18n'
 
 describe('domestic block allocation', () => {
   it('splits 1B summer bimestral 750 kWh into 250 + 200 + 300', () => {
@@ -734,16 +736,19 @@ describe('year- and month-aware rate lookups', () => {
   })
 
   it('falls back to the last published DAC month with a visible notice', () => {
-    // 30 days before 2026-11-20 => 2026-10-21 => October, not yet published.
-    const input = { ...dacInput, previousCutoffDate: '2026-09-21', nextCutoffDate: '2026-11-20' }
+    // 30 days before 2099-11-20 => 2099-10-21 => October 2099, never published.
+    const input = { ...dacInput, previousCutoffDate: '2099-09-21', nextCutoffDate: '2099-11-20' }
+    const latest = getTariffSnapshot(getAvailableTariffYears()[0]!)!.dacMonthlySchedules.at(-1)!
     const bill = estimateDomesticBill(input, 1000)
     expect(bill.rateMonth).toBe(10)
-    expect(bill.lines.find((line) => line.key === 'cargoFijo')?.rate).toBe(145.04)
+    expect(bill.lines.find((line) => line.key === 'cargoFijo')?.rate).toBe(
+      latest.regions[0]!.fixedCharge,
+    )
     expect(bill.warnings).toContain(
-      'Aún no se publican las cuotas DAC de octubre 2026; se usan las de agosto 2026.',
+      `Aún no se publican las cuotas DAC de octubre 2099; se usan las de ${formatMonthLabel(latest.month, 'es')} ${latest.year}.`,
     )
     expect(estimateDomesticBill(input, 1000, 'en').warnings).toContain(
-      'CFE has not yet published DAC rates for October 2026; using August 2026.',
+      `CFE has not yet published DAC rates for October 2099; using ${formatMonthLabel(latest.month, 'en')} ${latest.year}.`,
     )
   })
 

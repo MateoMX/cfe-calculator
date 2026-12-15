@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { RATES_2026 } from '../data/rates/rates-2026'
 import { DAC_REGIONS } from '../data/tariffs'
+
+function lastDayOfMonthISO(year: number, month: number): string {
+  const day = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
 import {
   getAvailableDacMonths,
   getDacTariffDataStatus,
@@ -51,25 +57,25 @@ describe('tariffReference helpers', () => {
     expect(matrix[0]?.rates.basico).toBeGreaterThan(0)
     expect(getDomesticTariffCodes(2026)).toEqual(['1', '1A', '1B', '1C', '1D', '1E', '1F'])
     expect(getSnapshotMeta(2026).year).toBe(2026)
-    expect(getSnapshotMeta(2026).asOf).toBe('2026-08-17')
+    expect(getSnapshotMeta(2026).asOf).toBe(RATES_2026.asOf)
     expect(DAC_REGIONS).toHaveLength(6)
   })
 
   it('resolves published DAC months and falls back to the latest month when needed', () => {
-    expect(getAvailableDacMonths(2026)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
-    expect(resolveDefaultDacMonth(2026)).toBe(8)
+    const published = RATES_2026.dac.map((row) => row.month)
+    expect(getAvailableDacMonths(2026)).toEqual(published)
+    expect(published.slice(0, 8)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+    expect(resolveDefaultDacMonth(2026)).toBe(published.at(-1))
     expect(getDacRegion('central', 2026, 1)?.energySummer).toBe(6.653)
     expect(getDacRegion('central', 2026, 7)?.energySummer).toBe(6.713)
     expect(getDacRegion('central', 2026, 8)?.energySummer).toBe(6.63)
     expect(getDacRegion('baja-california', 2026, 8)?.energyNonSummer).toBe(5.536)
-    // Unpublished month (September) falls back to August.
-    expect(getDacRegions(2026, 9)).toEqual(getDacRegions(2026, 8))
     expect(getDacRegions(2026)).toEqual(DAC_REGIONS)
   })
 
   it('derives overall last-check date and registered coverage range', () => {
     expect(getTariffDataStatus([2026])).toEqual({
-      lastCheckedAsOf: '2026-08-17',
+      lastCheckedAsOf: RATES_2026.asOf,
       rangeStartISO: '2026-01-01',
       rangeEndISO: '2026-12-31',
     })
@@ -77,9 +83,9 @@ describe('tariffReference helpers', () => {
 
   it('derives the coverage range from published DAC months', () => {
     expect(getDacTariffDataStatus([2026])).toEqual({
-      lastCheckedAsOf: '2026-08-17',
+      lastCheckedAsOf: RATES_2026.asOf,
       rangeStartISO: '2026-01-01',
-      rangeEndISO: '2026-08-31',
+      rangeEndISO: lastDayOfMonthISO(2026, RATES_2026.dac.at(-1)!.month),
     })
   })
 })

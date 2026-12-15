@@ -2,9 +2,21 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { daysAgoLabel, todayISO } from './domain/dates'
+import { TARIFF_SNAPSHOT_META } from './data/tariffs'
+import { daysAgoLabel, formatDisplayDate, todayISO } from './domain/dates'
+import { getDacTariffDataStatus } from './domain/tariffReference'
 import { resolveLanguageFromLocale } from './i18n'
 import { hashForCalculatorInput } from './shareLink'
+
+// Rate data is refreshed automatically (npm run sync:cfe-rates); derive expectations from it.
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const AS_OF_ES = new RegExp(escapeRegExp(formatDisplayDate(TARIFF_SNAPSHOT_META.asOf, 'es')), 'i')
+const AS_OF_EN = new RegExp(escapeRegExp(formatDisplayDate(TARIFF_SNAPSHOT_META.asOf, 'en')), 'i')
+const AS_OF_MONTH = String(Number(TARIFF_SNAPSHOT_META.asOf.slice(5, 7)))
+const DAC_RANGE_ES = new RegExp(
+  `1 de enero de 2026 – ${escapeRegExp(formatDisplayDate(getDacTariffDataStatus([2026]).rangeEndISO, 'es'))}`,
+  'i',
+)
 
 describe('App', () => {
   beforeEach(() => {
@@ -801,7 +813,7 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: /Consulta de tarifas CFE/i })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /Estado de los datos/i })).toBeInTheDocument()
     expect(screen.getByText(/Última verificación/i)).toBeInTheDocument()
-    expect(screen.getByText(/17 de agosto de 2026/i)).toBeInTheDocument()
+    expect(screen.getByText(AS_OF_ES)).toBeInTheDocument()
     expect(screen.getByText(/Datos disponibles/i)).toBeInTheDocument()
     expect(screen.getByText(/1 de enero de 2026 – 31 de diciembre de 2026/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/Año de las tarifas/i)).toHaveValue('2026')
@@ -854,7 +866,7 @@ describe('App', () => {
     expect(screen.getByLabelText(/Año de las tarifas/i)).toHaveValue('2026')
     expect(screen.getByText(/Energía \(verano\)/i)).toBeInTheDocument()
     expect(screen.getByText(/Energía \(fuera de verano\)/i)).toBeInTheDocument()
-    expect(screen.getByText(/1 de enero de 2026 – 31 de agosto de 2026/i)).toBeInTheDocument()
+    expect(screen.getByText(DAC_RANGE_ES)).toBeInTheDocument()
     expect(screen.queryByLabelText(/Tarifa doméstica normal/i)).not.toBeInTheDocument()
 
     await user.selectOptions(screen.getByLabelText(/Mes del desglose/i), '1')
@@ -881,7 +893,7 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: /CFE tariff reference/i })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /Data status/i })).toBeInTheDocument()
     expect(screen.getByText(/Last data check/i)).toBeInTheDocument()
-    expect(screen.getByText(/17 August 2026/i)).toBeInTheDocument()
+    expect(screen.getByText(AS_OF_EN)).toBeInTheDocument()
     expect(screen.getByText(/Available data range/i)).toBeInTheDocument()
     expect(screen.getByText(/1 January 2026 – 31 December 2026/i)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /^Menu$/i }))
@@ -917,7 +929,7 @@ describe('App', () => {
 
     const headingMonth = screen.getByLabelText(/Mes del desglose/i)
     const headingYear = screen.getByLabelText(/Año de las tarifas/i)
-    expect(headingMonth).toHaveValue('8')
+    expect(headingMonth).toHaveValue(AS_OF_MONTH)
     expect(headingYear).toHaveValue('2026')
     expect(headingYear).toHaveAccessibleDescription(
       /Cuando CFE publique datos del año siguiente/i,
@@ -945,7 +957,7 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: /Consulta de tarifas CFE/i })).toBeInTheDocument()
     expect(document.querySelector('.m-app--tariffs')).toBeTruthy()
     expect(screen.getByRole('heading', { name: /Estado de los datos/i })).toBeInTheDocument()
-    expect(screen.getByText(/17 de agosto de 2026/i)).toBeInTheDocument()
+    expect(screen.getByText(AS_OF_ES)).toBeInTheDocument()
     expect(screen.getByText(/1 de enero de 2026 – 31 de diciembre de 2026/i)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /^Menú$/i }))
     expect(screen.getByRole('menuitem', { name: /Calculadora/i })).toBeInTheDocument()
