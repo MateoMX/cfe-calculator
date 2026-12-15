@@ -1,0 +1,285 @@
+/* Period progress: multiple meter readings within one billing period. */
+.period-progress {
+  --period-gold: #e3b21a;
+  --period-gold-strong: #b8860b;
+  margin: 0 0 1rem;
+  padding: 0.9rem 0.95rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.result .period-progress h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+}
+
+.period-progress p {
+  margin: 0 0 0.6rem;
+  line-height: 1.5;
+}
+
+.period-progress--hint {
+  background: color-mix(in srgb, var(--period-gold) 9%, #ffffff);
+  border-color: color-mix(in srgb, var(--period-gold) 40%, var(--border));
+}
+
+.period-progress-meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.period-progress--hint .period-progress-meta {
+  margin: 0;
+}
+
+.period-trend {
+  font-size: 0.95rem;
+}
+
+.period-chart {
+  width: 100%;
+  min-width: 0;
+  margin: 0.25rem 0 0.5rem;
+}
+
+.period-chart-svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.period-grid line {
+  stroke: color-mix(in srgb, var(--border) 75%, #ffffff);
+  stroke-width: 1;
+}
+
+.period-grid text {
+  fill: var(--muted);
+}
+
+.period-axis-title {
+  font-size: 10.5px;
+}
+
+.period-threshold {
+  --threshold-color: #2f8f5b;
+}
+
+.period-threshold--basico {
+  --threshold-color: #0b6bcb;
+}
+
+.period-threshold--intermedio {
+  --threshold-color: #2f8f5b;
+}
+
+.period-threshold--intermedio-alto {
+  --threshold-color: #9a7212;
+}
+
+.period-threshold--dac {
+  --threshold-color: #db2777;
+}
+
+.period-threshold line {
+  stroke: var(--threshold-color);
+  stroke-width: 1.25;
+  stroke-dasharray: 2 3;
+}
+
+.period-threshold text {
+  fill: var(--threshold-color);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.period-today line {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+.period-today text {
+  fill: var(--muted);
+  font-weight: 600;
+}
+
+.period-actual {
+  fill: none;
+  stroke: var(--period-gold-strong);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.period-dot {
+  fill: var(--period-gold);
+  stroke: #ffffff;
+  stroke-width: 1.5;
+}
+
+.period-projection {
+  stroke: var(--period-gold-strong);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  opacity: 0.75;
+}
+
+.period-projection--recent {
+  stroke: var(--muted);
+  opacity: 0.85;
+}
+
+.period-projection-end {
+  fill: #ffffff;
+  stroke: var(--period-gold-strong);
+  stroke-width: 1.5;
+}
+
+.period-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.result .period-legend {
+  padding: 0;
+}
+
+.period-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.period-legend-item::before {
+  content: '';
+  display: inline-block;
+  width: 1.3rem;
+  height: 0;
+  border-top: 2.5px solid var(--period-gold-strong);
+}
+
+.period-legend-item--projection::before {
+  border-top-style: dashed;
+  border-top-width: 2px;
+}
+
+.period-legend-item--recent::before {
+  border-top: 2px dashed var(--muted);
+}
+
+.period-list-title {
+  margin: 0.9rem 0 0.35rem;
+  font-size: 0.95rem;
+}
+
+.period-readings {
+  width: 100%;
+  table-layout: fixed;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.period-readings th,
+.period-readings td {
+  padding: 0.35rem 0.3rem;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.period-readings thead th {
+  font-size: 0.74rem;
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-transform: none;
+  overflow-wrap: normal;
+  hyphens: auto;
+  padding-bottom: 0.45rem;
+}
+
+.period-readings th:last-child,
+.period-readings td:last-child {
+  width: 2.75rem;
+  padding-right: 0;
+  text-align: right;
+}
+
+.period-readings td small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.2;
+}
+
+.period-readings-cutoff td {
+  color: var(--muted);
+}
+
+.period-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.period-remove:hover,
+.period-remove:focus-visible {
+  color: #b42318;
+  border-color: color-mix(in srgb, #b42318 30%, var(--border));
+  background: color-mix(in srgb, #b42318 6%, #ffffff);
+}
+
+.period-remove svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.period-progress-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-top: 0.75rem;
+}
+
+.period-progress-footer .period-progress-meta {
+  margin: 0;
+}
+
+.period-clear {
+  min-height: 2.5rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.period-clear:hover,
+.period-clear:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}

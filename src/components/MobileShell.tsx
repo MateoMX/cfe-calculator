@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { CalculatorInput, FullEstimate, ValidationIssue } from '../domain/types'
 import { useI18n } from '../i18n'
 import type { AppView } from '../navigation'
@@ -17,6 +17,8 @@ interface Props {
   estimate: FullEstimate | null
   expertMode: boolean
   formInstanceKey?: number
+  /** Optional period-progress section shown inside the result. */
+  progress?: ReactNode
   onChange: (next: CalculatorInput) => void
   onSubmit: () => void
   onExpertModeChange: (enabled: boolean) => void
@@ -54,6 +56,7 @@ export function MobileShell({
   estimate,
   expertMode,
   formInstanceKey = 0,
+  progress,
   onChange,
   onSubmit,
   onExpertModeChange,
@@ -71,6 +74,9 @@ export function MobileShell({
   useEffect(() => {
     if (estimate && estimate !== previousEstimate.current) {
       setScreen('result')
+    } else if (!estimate) {
+      // Nothing to show (e.g. a new share link reset the estimate): go back to the form.
+      setScreen('input')
     }
     previousEstimate.current = estimate
   }, [estimate])
@@ -198,7 +204,7 @@ export function MobileShell({
             inert={screen !== 'result' ? true : undefined}
           >
             {estimate ? (
-              <EstimateResult estimate={estimate} expertMode={expertMode} />
+              <EstimateResult estimate={estimate} expertMode={expertMode} progress={progress} />
             ) : (
               <aside className="card placeholder">
                 <h2>{t('app.placeholderTitle')}</h2>
