@@ -1,9 +1,10 @@
 import {
-  DAC_REGIONS,
   DOMESTIC_TARIFFS,
   IVA_RATE,
   MONTHLY_MINIMUM_KWH,
   TARIFF_SNAPSHOT_META,
+  getDacScheduleFor,
+  getDomesticTariffsForYear,
 } from '../data/tariffs'
 import {
   blockLabel,
@@ -288,7 +289,8 @@ function getPrice(
   key: BlockKey,
   year: number,
 ): number {
-  const tariff = getDomesticTariff(code)
+  // Years without a registered snapshot use the nearest one (see domesticRateFallbackWarnings).
+  const tariff = getDomesticTariffsForYear(year).tariffs[code]
   const row =
     tariff.monthlyRates.find((rate) => rate.month === month && rate.season === season) ??
     tariff.monthlyRates.find((rate) => rate.month === month)
@@ -296,8 +298,26 @@ function getPrice(
   if (price == null) {
     throw new Error(`Sin cuota para ${code} ${key} ${season} ${month}/${year}`)
   }
-  // For years other than snapshot year, still use snapshot month rates (static app).
   return price
+}
+
+/** One notice per rate year that has no published snapshot and falls back to another year. */
+function domesticRateFallbackWarnings(years: number[], language: Language): string[] {
+  const warnings: string[] = []
+  for (const year of new Set(years)) {
+    const resolved = getDomesticTariffsForYear(year)
+    if (resolved.exact) continue
+    warnings.push(
+      translate(
+        language,
+        resolved.year > year
+          ? 'billing.domesticRatesFallbackEarlier'
+          : 'billing.domesticRatesFallback',
+        { year, usedYear: resolved.year },
+      ),
+    )
+  }
+  return warnings
 }
 
 function billDomesticPortion(
@@ -401,6 +421,7 @@ export function estimateDomesticBill(
 
   let lines: BillLine[] = []
   let seasonLabel = ''
+  const pricedYears: number[] = []
 
   const monthFactor = cycle === 'mensual' ? 1 : 2
   const minimumKwh = MONTHLY_MINIMUM_KWH * monthFactor
@@ -433,6 +454,7 @@ export function estimateDomesticBill(
       monthFactor,
       language,
     )
+    pricedYears.push(primaryRef.year)
     assumptions.push(
       translate(language, 'billing.rateAssumption', {
         month: formatMonthLabel(primaryRef.month, language),
@@ -462,6 +484,7 @@ export function estimateDomesticBill(
         : rateLookupMonth(input.nextCutoffDate, secondOffset)
 
     seasonLabel = translate(language, 'billing.seasonMixto')
+    pricedYears.push(firstRef.year, secondRef.year)
     lines = mergeLines([
       ...billDomesticPortion(
         code,
@@ -513,6 +536,8 @@ export function estimateDomesticBill(
     )
   }
 
+  warnings.push(...domesticRateFallbackWarnings(pricedYears, language))
+
   const energySubtotal = roundMoney(lines.reduce((sum, line) => sum + line.amount, 0))
   const otherCharges = roundMoney(input.optionalOtherCharges || 0)
   const ivaBase = energySubtotal + otherCharges
@@ -561,8 +586,14 @@ function estimateDacBill(
   projectedKwh: number,
   language: Language,
 ): BillEstimate {
-  const region =
-    DAC_REGIONS.find((item) => item.regionId === input.dacRegionId) ?? DAC_REGIONS[0]!
+  // Same official rule as domestic: rates in force 15 (mensual) or 30 (bimestral) days before the cutoff.
+  const ref = rateLookupMonth(
+    input.nextCutoffDate,
+    input.billingCycle === 'mensual' ? 15 : 30,
+  )
+  const dac = getDacScheduleFor(ref.year, ref.month)
+  const regions = dac.schedule.regions
+  const region = regions.find((item) => item.regionId === input.dacRegionId) ?? regions[0]!
   const summerDays = countSummerDaysInPeriod(
     input.previousCutoffDate,
     input.nextCutoffDate,
@@ -602,10 +633,24 @@ function estimateDacBill(
   const otherCharges = roundMoney(input.optionalOtherCharges || 0)
   const iva = roundMoney((energySubtotal + otherCharges) * IVA_RATE)
   const total = roundMoney(energySubtotal + otherCharges + iva)
-  const ref = rateLookupMonth(
-    input.nextCutoffDate,
-    input.billingCycle === 'mensual' ? 15 : 30,
-  )
+  const warnings = [translate(language, 'billing.dacWarning')]
+  if (!dac.exact) {
+    const used = dac.schedule
+    const usedIsLater =
+      used.year > ref.year || (used.year === ref.year && used.month > ref.month)
+    warnings.push(
+      translate(
+        language,
+        usedIsLater ? 'billing.dacRatesFallbackEarlier' : 'billing.dacRatesFallback',
+        {
+          month: formatMonthLabel(ref.month, language),
+          year: ref.year,
+          usedMonth: formatMonthLabel(used.month, language),
+          usedYear: used.year,
+        },
+      ),
+    )
+  }
 
   return {
     seasonLabel: translate(
@@ -628,7 +673,7 @@ function estimateDacBill(
         date: formatDisplayDate(TARIFF_SNAPSHOT_META.asOf, language),
       }),
     ],
-    warnings: [translate(language, 'billing.dacWarning')],
+    warnings,
   }
 }
 

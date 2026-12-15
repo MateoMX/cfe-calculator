@@ -1,49 +1,11 @@
-import type {
-  DacMonthSchedule,
-  DacRegionRates,
-  DomesticTariffCode,
-  DomesticTariffDefinition,
-  TariffSnapshotMeta,
-} from '../domain/types'
-import {
-  DAC_MONTHLY_SCHEDULES as DAC_MONTHLY_SCHEDULES_2026,
-  DAC_REGIONS as DAC_REGIONS_2026,
-  DOMESTIC_TARIFFS as DOMESTIC_TARIFFS_2026,
-  IVA_RATE as IVA_RATE_2026,
-  MONTHLY_MINIMUM_KWH as MONTHLY_MINIMUM_KWH_2026,
-  TARIFF_OPTIONS as TARIFF_OPTIONS_2026,
-  TARIFF_SNAPSHOT_META as TARIFF_SNAPSHOT_META_2026,
-} from './tariffs-2026'
+import type { DacMonthSchedule, MonthNumber } from '../domain/types'
+import { buildTariffSnapshots, type TariffSnapshot } from './buildSnapshot'
+import { RATE_FILES } from './rates'
 
-export interface TariffSnapshot {
-  meta: TariffSnapshotMeta
-  domesticTariffs: Record<
-    Exclude<DomesticTariffCode, 'DAC'>,
-    DomesticTariffDefinition
-  >
-  /** Official DAC schedules by calendar month (published months only). */
-  dacMonthlySchedules: DacMonthSchedule[]
-  /**
-   * Latest published DAC regional rates for the calculator and shared UI.
-   * Prefer month-specific lookups on the tariff reference page.
-   */
-  dacRegions: DacRegionRates[]
-  ivaRate: number
-  monthlyMinimumKwh: number
-  tariffOptions: typeof TARIFF_OPTIONS_2026
-}
+export type { TariffSnapshot }
 
-const SNAPSHOTS: Record<number, TariffSnapshot> = {
-  2026: {
-    meta: TARIFF_SNAPSHOT_META_2026,
-    domesticTariffs: DOMESTIC_TARIFFS_2026,
-    dacMonthlySchedules: DAC_MONTHLY_SCHEDULES_2026,
-    dacRegions: DAC_REGIONS_2026,
-    ivaRate: IVA_RATE_2026,
-    monthlyMinimumKwh: MONTHLY_MINIMUM_KWH_2026,
-    tariffOptions: TARIFF_OPTIONS_2026,
-  },
-}
+/** One snapshot per generated rate file (src/data/rates); new years need no hand edits. */
+const SNAPSHOTS: Record<number, TariffSnapshot> = buildTariffSnapshots(RATE_FILES)
 
 /** Years with a registered snapshot, newest first. */
 export function getAvailableTariffYears(): number[] {
@@ -81,6 +43,61 @@ export function getDefaultTariffSnapshot(
     throw new Error(`Missing tariff snapshot for year ${year}`)
   }
   return snapshot
+}
+
+/**
+ * Domestic tariffs for a billing year: that year's snapshot when registered,
+ * otherwise the nearest registered year (the earlier one on a tie).
+ */
+export function getDomesticTariffsForYear(year: number): {
+  tariffs: TariffSnapshot['domesticTariffs']
+  year: number
+  exact: boolean
+} {
+  const exact = getTariffSnapshot(year)
+  if (exact) return { tariffs: exact.domesticTariffs, year, exact: true }
+  const available = getAvailableTariffYears()
+  if (available.length === 0) {
+    throw new Error('No tariff snapshots are registered')
+  }
+  const nearest = available.reduce((best, candidate) => {
+    const distance = Math.abs(candidate - year)
+    const bestDistance = Math.abs(best - year)
+    if (distance < bestDistance) return candidate
+    if (distance === bestDistance && candidate < best) return candidate
+    return best
+  })
+  return { tariffs: SNAPSHOTS[nearest]!.domesticTariffs, year: nearest, exact: false }
+}
+
+/** Every published DAC month across registered years, oldest first. */
+function allDacSchedules(): DacMonthSchedule[] {
+  return getAvailableTariffYears()
+    .sort((a, b) => a - b)
+    .flatMap((year) => SNAPSHOTS[year]!.dacMonthlySchedules)
+}
+
+function monthIndex(year: number, month: number): number {
+  return year * 12 + (month - 1)
+}
+
+/**
+ * DAC charges in force for a rate month: that month when published; otherwise
+ * the latest published month before it (across years); otherwise the earliest.
+ */
+export function getDacScheduleFor(
+  year: number,
+  month: MonthNumber,
+): { schedule: DacMonthSchedule; exact: boolean } {
+  const schedules = allDacSchedules()
+  if (schedules.length === 0) {
+    throw new Error('No DAC schedules are registered')
+  }
+  const target = monthIndex(year, month)
+  const exact = schedules.find((item) => monthIndex(item.year, item.month) === target)
+  if (exact) return { schedule: exact, exact: true }
+  const before = schedules.filter((item) => monthIndex(item.year, item.month) < target).at(-1)
+  return { schedule: before ?? schedules[0]!, exact: false }
 }
 
 /** Calculator and shared UI continue to use the default (current) snapshot. */

@@ -6,10 +6,15 @@ import {
   DOMESTIC_TARIFFS,
   TARIFF_SNAPSHOT_META,
   getAvailableTariffYears,
+  getDacScheduleFor,
+  getDomesticTariffsForYear,
   getTariffSnapshot,
   resolveDefaultTariffYear,
 } from './tariffs'
 import { DAC_MONTHLY_SCHEDULES } from './tariffs-2026'
+import { buildTariffSnapshot } from './buildSnapshot'
+import { RATES_2026 } from './rates/rates-2026'
+import type { RatesFileV1 } from './rates/schema'
 
 const DOMESTIC_CODES = ['1', '1A', '1B', '1C', '1D', '1E', '1F'] as const
 const SEASONS: Season[] = ['verano', 'fuera']
@@ -214,5 +219,45 @@ describe('tariff snapshot integrity', () => {
       DAC_REGIONS.find((region) => region.regionId === 'baja-california-sur')?.energyNonSummer,
     ).toBe(5.536)
     expect(DAC_REGIONS.find((region) => region.regionId === 'central')?.energyNonSummer).toBeNull()
+  })
+})
+
+describe('year-aware rate helpers and snapshot builder', () => {
+  it('falls back to the nearest registered year for domestic tariffs', () => {
+    expect(getDomesticTariffsForYear(2026)).toMatchObject({ year: 2026, exact: true })
+    const fallback = getDomesticTariffsForYear(2030)
+    expect(fallback).toMatchObject({ year: 2026, exact: false })
+    expect(fallback.tariffs).toBe(DOMESTIC_TARIFFS)
+  })
+
+  it('resolves DAC schedules by rate month, falling back to the latest earlier month', () => {
+    expect(getDacScheduleFor(2026, 3)).toMatchObject({ exact: true, schedule: { year: 2026, month: 3 } })
+    expect(getDacScheduleFor(2026, 10)).toMatchObject({ exact: false, schedule: { month: 8 } })
+    expect(getDacScheduleFor(2025, 12)).toMatchObject({ exact: false, schedule: { month: 1 } })
+  })
+
+  it('builds the 1B non-summer June row from Tarifa 1 June prices', () => {
+    expect(RATES_2026.domestic['1B'].fuera['6']).toBeUndefined()
+    const juneRow = (tariffs: typeof DOMESTIC_TARIFFS, code: '1' | '1B') =>
+      tariffs[code].monthlyRates.find((rate) => rate.month === 6 && rate.season === 'fuera')?.prices
+
+    expect(juneRow(DOMESTIC_TARIFFS, '1B')).toEqual(RATES_2026.domestic['1'].fuera['6'])
+
+    const altered: RatesFileV1 = {
+      ...RATES_2026,
+      domestic: {
+        ...RATES_2026.domestic,
+        '1': {
+          ...RATES_2026.domestic['1'],
+          fuera: {
+            ...RATES_2026.domestic['1'].fuera,
+            '6': { basico: 2.5, intermedio: 3.5, excedente: 9.5 },
+          },
+        },
+      },
+    }
+    const built = buildTariffSnapshot(altered).domesticTariffs
+    expect(juneRow(built, '1B')).toEqual({ basico: 2.5, intermedio: 3.5, excedente: 9.5 })
+    expect(juneRow(built, '1')).toEqual({ basico: 2.5, intermedio: 3.5, excedente: 9.5 })
   })
 })

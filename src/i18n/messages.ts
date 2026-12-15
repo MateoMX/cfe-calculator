@@ -449,6 +449,14 @@ const esMessages = {
     'Tarifas DAC regionales actualizadas y correctas al {date}; confirma el oficio mensual de tu recibo.',
   'billing.dacWarning':
     'La reclasificación a DAC depende del promedio móvil de 12 meses, no de un solo periodo.',
+  'billing.domesticRatesFallback':
+    'Aún no se publican las cuotas domésticas de {year}; se usan las de {usedYear}.',
+  'billing.domesticRatesFallbackEarlier':
+    'No hay cuotas domésticas de {year} en los datos de la app; se usan las de {usedYear}.',
+  'billing.dacRatesFallback':
+    'Aún no se publican las cuotas DAC de {month} {year}; se usan las de {usedMonth} {usedYear}.',
+  'billing.dacRatesFallbackEarlier':
+    'No hay cuotas DAC de {month} {year} en los datos de la app; se usan las de {usedMonth} {usedYear}.',
 
   // DAC risk
   'dac.alreadyMessage':
@@ -947,6 +955,14 @@ const enMessages: Record<MessageKey, string> = {
     'Regional DAC rates updated and correct as of {date}; confirm the monthly memo on your bill.',
   'billing.dacWarning':
     'Reclassification to DAC depends on the 12-month rolling average, not a single period.',
+  'billing.domesticRatesFallback':
+    'CFE has not yet published domestic rates for {year}; using {usedYear} rates.',
+  'billing.domesticRatesFallbackEarlier':
+    'The app has no domestic rates for {year}; using {usedYear} rates.',
+  'billing.dacRatesFallback':
+    'CFE has not yet published DAC rates for {month} {year}; using {usedMonth} {usedYear}.',
+  'billing.dacRatesFallbackEarlier':
+    'The app has no DAC rates for {month} {year}; using {usedMonth} {usedYear}.',
 
   'dac.alreadyMessage':
     'Your service is or was marked as DAC. The calculation uses DAC charges; returning to a domestic tariff requires an average below the limit for 12 months and a request to CFE.',

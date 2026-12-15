@@ -706,3 +706,67 @@ describe('DAC history averaging', () => {
     expect(comparison.currentPaceAboveDacLimit).toBe(true)
   })
 })
+
+describe('year- and month-aware rate lookups', () => {
+  const dacInput = {
+    ...createEmptyInput(),
+    tariffCode: 'DAC' as const,
+    summerStartMonth: 4 as const,
+    billingCycle: 'bimestral' as const,
+    dacRegionId: 'central',
+  }
+
+  it('prices a bimestral DAC bill with the rate month (March 2026), not the latest month', () => {
+    // 30 days before 2026-04-20 => 2026-03-21 => March rates.
+    const bill = estimateDomesticBill(
+      { ...dacInput, previousCutoffDate: '2026-02-19', nextCutoffDate: '2026-04-20' },
+      1000,
+    )
+    expect(bill.rateMonth).toBe(3)
+    expect(bill.rateYear).toBe(2026)
+    expect(bill.lines.find((line) => line.key === 'cargoFijo')).toMatchObject({
+      rate: 144.46,
+      amount: 288.92,
+    })
+    expect(bill.lines.find((line) => line.key === 'energia')?.rate).toBe(7.238)
+    expect(bill.warnings.some((item) => /cuotas DAC de/.test(item))).toBe(false)
+    expect(bill.warnings).toHaveLength(1)
+  })
+
+  it('falls back to the last published DAC month with a visible notice', () => {
+    // 30 days before 2026-11-20 => 2026-10-21 => October, not yet published.
+    const input = { ...dacInput, previousCutoffDate: '2026-09-21', nextCutoffDate: '2026-11-20' }
+    const bill = estimateDomesticBill(input, 1000)
+    expect(bill.rateMonth).toBe(10)
+    expect(bill.lines.find((line) => line.key === 'cargoFijo')?.rate).toBe(145.04)
+    expect(bill.warnings).toContain(
+      'Aún no se publican las cuotas DAC de octubre 2026; se usan las de agosto 2026.',
+    )
+    expect(estimateDomesticBill(input, 1000, 'en').warnings).toContain(
+      'CFE has not yet published DAC rates for October 2026; using August 2026.',
+    )
+  })
+
+  it('uses the nearest snapshot year for domestic bills in unpublished years and says so', () => {
+    const input = {
+      ...createEmptyInput(),
+      tariffCode: '1B' as const,
+      summerStartMonth: 5 as const,
+      billingCycle: 'bimestral' as const,
+      previousCutoffDate: '2030-06-30',
+      nextCutoffDate: '2030-08-29',
+    }
+    const bill = estimateDomesticBill(input, 750)
+    expect(bill.rateYear).toBe(2030)
+    expect(bill.lines.find((line) => line.key === 'basico')).toMatchObject({ kwh: 250, rate: 1.01 })
+    expect(bill.warnings).toContain(
+      'Aún no se publican las cuotas domésticas de 2030; se usan las de 2026.',
+    )
+
+    const current = estimateDomesticBill(
+      { ...input, previousCutoffDate: '2026-06-30', nextCutoffDate: '2026-08-29' },
+      750,
+    )
+    expect(current.warnings).toHaveLength(0)
+  })
+})
