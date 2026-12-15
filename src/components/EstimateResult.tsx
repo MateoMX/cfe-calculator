@@ -1,6 +1,7 @@
-import { forwardRef } from 'react'
+import { forwardRef, type ReactNode } from 'react'
 import { TARIFF_SNAPSHOT_META } from '../data/tariffs'
 import { shouldMinimizeDacRisk } from '../domain/billing'
+import { formatDisplayDate } from '../domain/dates'
 import type { DacRisk, FullEstimate } from '../domain/types'
 import { formatKwh, formatMoney, useI18n } from '../i18n'
 import { DailyAllowanceChart } from './DailyAllowanceChart'
@@ -9,6 +10,67 @@ import { InfoPopover } from './InfoPopover'
 interface Props {
   estimate: FullEstimate
   expertMode: boolean
+  /** Optional period-progress section rendered right after the summary card. */
+  progress?: ReactNode
+}
+
+function ResultSummary({ estimate }: { estimate: FullEstimate }) {
+  const { language, t } = useI18n()
+  const { bill, projection, input } = estimate
+  const billingDays = Math.max(1, projection.billingDays)
+  const elapsed = Math.min(billingDays, Math.max(0, projection.observed.elapsedDays))
+  const percent = Math.round((elapsed / billingDays) * 100)
+  const daysLeft =
+    projection.remainingDays === 0
+      ? t('summary.daysLeftNone')
+      : projection.remainingDays === 1
+        ? t('summary.daysLeftOne')
+        : t('summary.daysLeft', { days: projection.remainingDays })
+  const progressLabel = t('summary.periodProgress', { day: elapsed, total: billingDays })
+
+  return (
+    <section className="result-summary" aria-label={t('summary.title')}>
+      <div className="result-summary-total">
+        <span className="result-summary-label">{t('summary.title')}</span>
+        <strong className="result-summary-amount">{formatMoney(bill.total, language)}</strong>
+        <span className="result-summary-iva">{t('summary.ivaIncluded')}</span>
+      </div>
+      <dl className="result-summary-facts">
+        <div>
+          <dt>{t('summary.kwh')}</dt>
+          <dd>{t('summary.kwhValue', { kwh: formatKwh(bill.billedKwh, language) })}</dd>
+        </div>
+        <div>
+          <dt>{t('summary.nextCutoff')}</dt>
+          <dd>
+            {formatDisplayDate(input.nextCutoffDate, language)}
+            <small>{daysLeft}</small>
+          </dd>
+        </div>
+        <div>
+          <dt>{t('summary.season')}</dt>
+          <dd>{bill.seasonLabel}</dd>
+        </div>
+      </dl>
+      <div className="result-summary-progress">
+        <div className="result-summary-progress-label">
+          <span>{t('summary.periodProgressLabel')}</span>
+          <span>{progressLabel}</span>
+        </div>
+        <div
+          className="result-summary-progress-track"
+          role="progressbar"
+          aria-label={t('summary.periodProgressLabel')}
+          aria-valuemin={0}
+          aria-valuemax={billingDays}
+          aria-valuenow={elapsed}
+          aria-valuetext={progressLabel}
+        >
+          <span style={{ width: `${percent}%` }} />
+        </div>
+      </div>
+    </section>
+  )
 }
 
 function dacPanelTone(status: DacRisk['status'], minimized: boolean): string {
@@ -137,7 +199,7 @@ function DacRiskPanel({ dacRisk, expertMode }: { dacRisk: DacRisk; expertMode: b
 }
 
 export const EstimateResult = forwardRef<HTMLElement, Props>(function EstimateResult(
-  { estimate, expertMode },
+  { estimate, expertMode, progress },
   ref,
 ) {
   const { language, t } = useI18n()
@@ -151,11 +213,18 @@ export const EstimateResult = forwardRef<HTMLElement, Props>(function EstimateRe
         <h2>{t('result.title')}</h2>
       </header>
 
-      <div className="narrative">
-        {narrative.split('\n\n').map((paragraph) => (
-          <p key={paragraph.slice(0, 40)}>{paragraph}</p>
-        ))}
-      </div>
+      <ResultSummary estimate={estimate} />
+
+      {progress}
+
+      <details className="narrative-details">
+        <summary>{t('result.howCalculated')}</summary>
+        <div className="narrative">
+          {narrative.split('\n\n').map((paragraph) => (
+            <p key={paragraph.slice(0, 40)}>{paragraph}</p>
+          ))}
+        </div>
+      </details>
 
       <div className="stats">
         <div>

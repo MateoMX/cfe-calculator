@@ -316,6 +316,7 @@ export function CalculatorForm({
             id={previousReadingFieldId}
             data-field="previousReading"
             type="number"
+            inputMode="numeric"
             min={0}
             step={1}
             aria-invalid={previousReadingError ? true : undefined}
@@ -384,6 +385,7 @@ export function CalculatorForm({
             id={currentReadingFieldId}
             data-field="currentReading"
             type="number"
+            inputMode="numeric"
             min={0}
             step={1}
             aria-invalid={currentReadingError ? true : undefined}
@@ -495,6 +497,7 @@ export function CalculatorForm({
                 id={otherChargesFieldId}
                 data-field="optionalOtherCharges"
                 type="number"
+                inputMode="decimal"
                 min={0}
                 step={0.01}
                 aria-invalid={otherChargesError ? true : undefined}

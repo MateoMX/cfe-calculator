@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { AppNav } from './components/AppNav'
 import { CalculatorForm } from './components/CalculatorForm'
 import { EstimateResult } from './components/EstimateResult'
 import { InfoPopover } from './components/InfoPopover'
 import { LanguageSwitcher } from './components/LanguageSwitcher'
 import { MobileShell } from './components/MobileShell'
+import { PeriodProgress } from './components/PeriodProgress'
 import { TariffReferencePage } from './components/TariffReferencePage'
 import { TARIFF_OPTIONS, TARIFF_SNAPSHOT_META } from './data/tariffs'
 import {
@@ -16,6 +17,7 @@ import {
 import { createEmptyInput, estimateBill, requiredHistorySlots } from './domain/estimate'
 import type { CalculatorInput, FullEstimate, SummerStartMonth, ValidationIssue } from './domain/types'
 import { useIsMobile } from './hooks/useIsMobile'
+import { useReadingLog } from './hooks/useReadingLog'
 import {
   LanguageProvider,
   resolveInitialLanguage,
@@ -103,6 +105,23 @@ function createInitialInput(): CalculatorInput {
   return fromShare ?? fromPreferences
 }
 
+interface InitialCalculatorState {
+  input: CalculatorInput
+  issues: ValidationIssue[]
+  estimate: FullEstimate | null
+  fromShare: boolean
+}
+
+/** Initial form state; a valid share link in the hash is calculated right away. */
+function createInitialState(language: Language): InitialCalculatorState {
+  const shared = parseCalculatorInputFromHash(window.location.hash)
+  if (!shared) {
+    return { input: createInputWithSavedPreferences(), issues: [], estimate: null, fromShare: false }
+  }
+  const result = estimateBill(shared, language)
+  return { input: shared, issues: result.issues, estimate: result.estimate, fromShare: true }
+}
+
 interface DesktopLayoutProps {
   input: CalculatorInput
   issues: ValidationIssue[]
@@ -110,6 +129,7 @@ interface DesktopLayoutProps {
   expertMode: boolean
   resultRef: RefObject<HTMLElement | null>
   formInstanceKey: number
+  progress: ReactNode
   onChange: (next: CalculatorInput) => void
   onSubmit: () => void
   onExpertModeChange: (enabled: boolean) => void
@@ -124,6 +144,7 @@ function DesktopLayout({
   expertMode,
   resultRef,
   formInstanceKey,
+  progress,
   onChange,
   onSubmit,
   onExpertModeChange,
@@ -140,12 +161,14 @@ function DesktopLayout({
           <h1>{t('app.title')}</h1>
           <LanguageSwitcher />
         </div>
-        <p>{t('app.blurb')}</p>
-        <div className="info-tip">
-          {t('app.infoTip')}{' '}
-          <InfoPopover label={t('app.madeWithLoveLabel')}>{t('app.madeWithLove')}</InfoPopover>
-        </div>
-        <p className="privacy-note">
+        <div className="hero-sub">
+          <div className="hero-blurb">
+            <p>{t('app.blurb')}</p>
+            <InfoPopover label={t('app.infoTipLabel')}>
+              {`${t('app.infoTip')}\n\n${t('app.madeWithLove')}`}
+            </InfoPopover>
+          </div>
+          <p className="privacy-note">
           <svg className="privacy-note-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
             <path
               d="M10 1.75 3.75 4.25v4.6c0 3.85 2.5 7.45 6.25 8.9 3.75-1.45 6.25-5.05 6.25-8.9V4.25L10 1.75Z"
@@ -164,7 +187,8 @@ function DesktopLayout({
             />
           </svg>
           {t('app.privacyNote')}
-        </p>
+          </p>
+        </div>
       </header>
 
       <main className="layout">
@@ -179,7 +203,12 @@ function DesktopLayout({
           onCopyShareLink={onCopyShareLink}
         />
         {estimate ? (
-          <EstimateResult ref={resultRef} estimate={estimate} expertMode={expertMode} />
+          <EstimateResult
+            ref={resultRef}
+            estimate={estimate}
+            expertMode={expertMode}
+            progress={progress}
+          />
         ) : (
           <aside className="card placeholder">
             <h2>{t('app.placeholderTitle')}</h2>
@@ -209,16 +238,23 @@ function AppContent() {
   const { language } = useI18n()
   const isMobile = useIsMobile()
   const [view, setView] = useState<AppView>(() => readAppViewFromLocation())
-  const [input, setInput] = useState<CalculatorInput>(() => createInitialInput())
+  const [initialState] = useState(() => createInitialState(language))
+  const [input, setInput] = useState<CalculatorInput>(initialState.input)
   const [expertMode, setExpertMode] = useState(() => inputHasExpertShareFields(createInitialInput()))
-  const [issues, setIssues] = useState<ValidationIssue[]>([])
-  const [estimate, setEstimate] = useState<FullEstimate | null>(null)
+  const [issues, setIssues] = useState<ValidationIssue[]>(initialState.issues)
+  const [estimate, setEstimate] = useState<FullEstimate | null>(initialState.estimate)
   const [formInstanceKey, setFormInstanceKey] = useState(0)
+  const readingLog = useReadingLog(estimate?.input ?? null)
   const resultRef = useRef<HTMLElement>(null)
   const shouldScrollToResult = useRef(false)
-  const shouldRebuildOnLanguageChange = useRef(false)
+  const shouldRebuildOnLanguageChange = useRef(initialState.fromShare)
   const previousLanguage = useRef(language)
+  const languageRef = useRef(language)
   const lastShareHash = useRef(window.location.hash)
+
+  useEffect(() => {
+    languageRef.current = language
+  }, [language])
 
   useEffect(() => {
     function syncFromHash() {
@@ -228,11 +264,13 @@ function AppContent() {
       lastShareHash.current = hash
       const shared = parseCalculatorInputFromHash(hash)
       if (!shared) return
+      // Someone else's data: calculate it, but never record it in the reading log.
+      const result = estimateBill(shared, languageRef.current)
       setInput(shared)
       setExpertMode(inputHasExpertShareFields(shared))
-      setIssues([])
-      setEstimate(null)
-      shouldRebuildOnLanguageChange.current = false
+      setIssues(result.issues)
+      setEstimate(result.estimate)
+      shouldRebuildOnLanguageChange.current = true
       setFormInstanceKey((current) => current + 1)
     }
     syncFromHash()
@@ -293,6 +331,7 @@ function AppContent() {
     shouldRebuildOnLanguageChange.current = true
     if (result.estimate) {
       shouldScrollToResult.current = true
+      readingLog.recordReading(result.estimate.input)
     }
   }
 
@@ -304,6 +343,16 @@ function AppContent() {
   async function handleCopyShareLink(): Promise<boolean> {
     return copyTextToClipboard(buildShareUrl(input))
   }
+
+  const progress =
+    estimate && readingLog.log && readingLog.log.entries.length > 0 ? (
+      <PeriodProgress
+        estimate={estimate}
+        log={readingLog.log}
+        onRemoveReading={readingLog.removeReading}
+        onClearReadings={readingLog.clearLog}
+      />
+    ) : null
 
   if (view === 'tariffs') {
     if (isMobile) {
@@ -320,6 +369,7 @@ function AppContent() {
         estimate={estimate}
         expertMode={expertMode}
         formInstanceKey={formInstanceKey}
+        progress={progress}
         onChange={handleChange}
         onSubmit={handleSubmit}
         onExpertModeChange={setExpertMode}
@@ -337,6 +387,7 @@ function AppContent() {
       expertMode={expertMode}
       resultRef={resultRef}
       formInstanceKey={formInstanceKey}
+      progress={progress}
       onChange={handleChange}
       onSubmit={handleSubmit}
       onExpertModeChange={setExpertMode}

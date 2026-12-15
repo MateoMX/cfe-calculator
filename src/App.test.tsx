@@ -1157,4 +1157,116 @@ describe('App', () => {
     expect(window.location.hash).toBe('#/')
     expect(within(document.body).getByRole('heading', { name: /Calculadora de recibo CFE/i })).toBeInTheDocument()
   })
+
+  it('records each successful calculation and shows the period progress with both readings', async () => {
+    const user = userEvent.setup()
+    render(<App initialLanguage="es" />)
+
+    const previousReading = screen.getByLabelText(/Lectura anterior \(kWh del medidor al corte previo\)/i)
+    const currentReading = screen.getByLabelText(/Lectura actual \(kWh del medidor hoy\)/i)
+    const previousCutoff = screen.getByLabelText(/Fecha de corte del recibo anterior/i)
+    const currentReadingDate = screen.getByLabelText(/Fecha de la lectura actual/i)
+
+    await user.clear(previousReading)
+    await user.type(previousReading, '12000')
+    await user.clear(previousCutoff)
+    await user.type(previousCutoff, '2026-10-25')
+    await user.clear(currentReading)
+    await user.type(currentReading, '12300')
+    await user.clear(currentReadingDate)
+    await user.type(currentReadingDate, '2026-11-15')
+    await user.click(screen.getByRole('button', { name: /Calcular estimación/i }))
+
+    const hint = await screen.findByRole('region', { name: /Avance del periodo/i })
+    expect(hint).toHaveTextContent(/Registra otra lectura en unos días/i)
+    expect(hint).toHaveTextContent(/Lectura guardada: 12,300 kWh/i)
+
+    await user.clear(currentReading)
+    await user.type(currentReading, '12450')
+    await user.clear(currentReadingDate)
+    await user.type(currentReadingDate, '2026-12-01')
+    await user.click(screen.getByRole('button', { name: /Calcular estimación/i }))
+
+    const progress = await screen.findByRole('region', { name: /Avance del periodo/i })
+    expect(within(progress).getByRole('img')).toHaveAttribute(
+      'aria-label',
+      expect.stringMatching(/450 kWh en 37 de 60 días/i),
+    )
+    const rows = within(progress).getAllByRole('row')
+    // Header, previous cutoff, and the two recorded readings.
+    expect(rows).toHaveLength(4)
+    expect(rows[2]).toHaveTextContent(/12,300/)
+    expect(rows[3]).toHaveTextContent(/12,450/)
+    expect(rows[3]).toHaveTextContent(/150/)
+    expect(
+      within(progress).getByRole('button', { name: /Eliminar la lectura del 15 de noviembre de 2026/i }),
+    ).toBeInTheDocument()
+
+    const stored = JSON.parse(window.localStorage.getItem('cfe-calculator.readings.v1') ?? '{}')
+    expect(stored['2026-10-25|12000|bimestral'].entries).toEqual([
+      { date: '2026-11-15', reading: 12300 },
+      { date: '2026-12-01', reading: 12450 },
+    ])
+  })
+
+  it('auto-calculates a valid share link without recording a reading', async () => {
+    window.location.hash = hashForCalculatorInput({
+      tariffCode: '1B',
+      summerStartMonth: 4,
+      billingCycle: 'bimestral',
+      previousReading: 12000,
+      currentReading: 12650,
+      previousCutoffDate: '2026-10-25',
+      currentReadingDate: '2026-12-14',
+      nextCutoffDate: '2026-12-24',
+      optionalOtherCharges: 0,
+      dacRegionId: 'central',
+      historicalPeriodKwh: [null, null, null, null, null, null],
+    })
+
+    render(<App initialLanguage="es" />)
+
+    expect(screen.getByRole('heading', { name: /Estimación del recibo/i })).toBeInTheDocument()
+    const summary = screen.getByRole('region', { name: /Tu recibo estimado/i })
+    expect(summary).toHaveTextContent(/IVA incluido/i)
+    expect(summary).toHaveTextContent(/780 kWh/)
+    expect(within(summary).getByRole('progressbar')).toHaveAttribute('aria-valuetext', 'Día 50 de 60')
+    expect(screen.queryByRole('region', { name: /Avance del periodo/i })).not.toBeInTheDocument()
+    expect(window.localStorage.getItem('cfe-calculator.readings.v1')).toBeNull()
+  })
+
+  it('returns to the input screen on mobile when a new share link clears the estimate', async () => {
+    stubMobileMatchMedia(true)
+    const user = userEvent.setup()
+    render(<App initialLanguage="es" />)
+
+    const previousReading = screen.getByLabelText(/Lectura anterior \(kWh del medidor al corte previo\)/i)
+    const currentReading = screen.getByLabelText(/Lectura actual \(kWh del medidor hoy\)/i)
+    await user.clear(previousReading)
+    await user.type(previousReading, '1000')
+    await user.clear(currentReading)
+    await user.type(currentReading, '1100')
+    const previousCutoff = screen.getByLabelText(/Fecha de corte del recibo anterior/i)
+    await user.clear(previousCutoff)
+    await user.type(previousCutoff, '2026-06-30')
+    const currentReadingDate = screen.getByLabelText(/Fecha de la lectura actual/i)
+    await user.clear(currentReadingDate)
+    await user.type(currentReadingDate, '2026-07-16')
+    await user.click(screen.getByRole('button', { name: /Calcular estimación/i }))
+    expect(document.querySelector('.m-app')).toHaveClass('m-app--result')
+
+    const inputScreen = document.querySelector<HTMLElement>('.m-screen--input')!
+    inputScreen.scrollTo = vi.fn() as typeof inputScreen.scrollTo
+
+    // An invalid share payload (current reading below the previous one) resets the estimate.
+    window.location.hash = '#/?v=1&tariff=1B&summer=4&cycle=bimestral&prev=500&curr=100&prevDate=2026-06-01&currDate=2026-07-01&nextDate=2026-07-31&dac=central'
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+
+    expect(await screen.findByRole('button', { name: /Calcular estimación/i })).toBeInTheDocument()
+    expect(document.querySelector('.m-app')).toHaveClass('m-app--input')
+    expect(screen.getByLabelText(/Lectura actual \(kWh del medidor hoy\)/i)).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+  })
 })

@@ -191,6 +191,44 @@
     grid-template-columns: 1fr 1fr;
   }
 
+  .m-app .stats div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* Keep the bill table inside a 360px viewport without sideways scrolling. */
+  .m-app .table-wrap table {
+    font-size: 0.84rem;
+  }
+
+  .m-app .table-wrap th,
+  .m-app .table-wrap td {
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+  }
+
+  .m-app .table-wrap thead th {
+    font-size: 0.7rem;
+    letter-spacing: 0.02em;
+  }
+
+  .m-app .table-wrap td:first-child {
+    overflow-wrap: anywhere;
+  }
+
+  .m-app .totals div {
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+  }
+
+  .m-app .result-summary {
+    padding: 0.9rem 0.95rem;
+  }
+
+  .m-app .period-progress {
+    padding: 0.85rem 0.75rem 0.9rem;
+  }
+
   .m-action-bar {
     position: fixed;
     left: 0;

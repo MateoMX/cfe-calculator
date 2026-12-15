@@ -18,9 +18,10 @@ const esMessages = {
   // App chrome
   'app.title': 'Calculadora de recibo CFE',
   'app.blurb':
-    'Estima tu próximo recibo doméstico a partir de lecturas del medidor, tu tarifa, el punto del ciclo de facturación y la temporada de verano.',
+    'Estima tu próximo recibo doméstico con dos lecturas del medidor, tu tarifa y la temporada de verano.',
   'app.infoTip':
     'Esta herramienta también busca darte información adicional para ayudarte a entender conceptos importantes de tu recibo. Hay mucha información útil para aprender al hacer clic en los distintos iconos de información',
+  'app.infoTipLabel': 'Acerca de esta herramienta',
   'app.madeWithLoveLabel': 'Hecho con amor',
   'app.madeWithLove': 'Esta herramienta fue hecha con amor',
   'app.privacyNote': 'Todo corre en tu navegador; no se envían datos a ningún servidor.',
@@ -135,6 +136,60 @@ const esMessages = {
   'mobile.back': 'Volver',
   'mobile.editInputs': 'Editar datos',
   'mobile.resultsTitle': 'Estimación',
+
+  // Result summary
+  'summary.title': 'Tu recibo estimado',
+  'summary.ivaIncluded': 'IVA incluido',
+  'summary.kwh': 'kWh proyectados',
+  'summary.kwhValue': '{kwh} kWh',
+  'summary.nextCutoff': 'Próximo corte',
+  'summary.daysLeft': 'faltan {days} días',
+  'summary.daysLeftOne': 'falta 1 día',
+  'summary.daysLeftNone': 'el corte es hoy',
+  'summary.season': 'Temporada',
+  'summary.periodProgress': 'Día {day} de {total}',
+  'summary.periodProgressLabel': 'Avance del periodo de facturación',
+  'result.howCalculated': 'Cómo lo calculamos',
+
+  // Period progress
+  'progress.title': 'Avance del periodo',
+  'progress.hint':
+    'Registra otra lectura en unos días para ver cómo avanza tu consumo en este periodo.',
+  'progress.savedReading': 'Lectura guardada: {reading} kWh el {date}.',
+  'progress.privacy': 'Tus lecturas se guardan solo en este navegador.',
+  'progress.chartLabel':
+    'Consumo acumulado del periodo: {kwh} kWh en {days} de {total} días. Al ritmo general cerrarías en unos {projected} kWh.',
+  'progress.axisDays': 'Días desde el corte',
+  'progress.today': 'Hoy',
+  'progress.legendActual': 'Tus lecturas',
+  'progress.legendProjection': 'Ritmo general',
+  'progress.legendRecent': 'Ritmo reciente',
+  'progress.dacLimit': 'Límite DAC',
+  'progress.subsidized': 'Límite subsidiado',
+  'progress.listTitle': 'Tus lecturas de este periodo',
+  'progress.colDate': 'Fecha',
+  'progress.colReading': 'Lectura',
+  'progress.colInterval': 'kWh desde la anterior',
+  'progress.colDaily': 'kWh/día',
+  'progress.cutoffRow': 'Corte anterior',
+  'progress.colActions': 'Acciones',
+  'progress.remove': 'Eliminar la lectura del {date}',
+  'progress.clear': 'Borrar las lecturas de este periodo',
+  'progress.trendRising':
+    'Tu consumo reciente ({recent} kWh/día) es {percent}% mayor que tu promedio anterior en este periodo ({earlier} kWh/día).',
+  'progress.trendFalling':
+    'Tu consumo reciente ({recent} kWh/día) es {percent}% menor que tu promedio anterior en este periodo ({earlier} kWh/día).',
+  'progress.trendSteady':
+    'Tu consumo reciente ({recent} kWh/día) es similar a tu promedio anterior en este periodo ({earlier} kWh/día).',
+  'progress.projectionWithin':
+    'Al ritmo general cerrarías el periodo en unos {kwh} kWh, dentro del bloque {block}.',
+  'progress.projectionAbove':
+    'Al ritmo general cerrarías el periodo en unos {kwh} kWh, por encima de {block}: lo que pase de {limit} kWh se cobra como Excedente.',
+  'progress.projectionSubsidizedWithin':
+    'Al ritmo general cerrarías el periodo en unos {kwh} kWh, dentro del límite subsidiado.',
+  'progress.projectionSubsidizedAbove':
+    'Al ritmo general cerrarías el periodo en unos {kwh} kWh, por encima del límite subsidiado ({limit} kWh).',
+  'progress.projectionPlain': 'Al ritmo general cerrarías el periodo en unos {kwh} kWh.',
 
   // Form
   'form.headerTitle': 'Datos de tu servicio',
@@ -525,9 +580,10 @@ const enMessages: Record<MessageKey, string> = {
 
   'app.title': 'CFE bill calculator',
   'app.blurb':
-    'Estimate your next domestic electricity bill from meter readings, your tariff, where you are in the billing cycle, and the summer season.',
+    'Estimate your next domestic electricity bill from two meter readings, your tariff and the summer season.',
   'app.infoTip':
     'This tool also aims to give you additional information to help you understand important concepts of your bill. There is a lot of useful information for you to learn by clicking the various information icons',
+  'app.infoTipLabel': 'About this tool',
   'app.madeWithLoveLabel': 'Made with love',
   'app.madeWithLove': 'This tool was made with love',
   'app.privacyNote': 'Everything runs in your browser; no data is sent to a server.',
@@ -640,6 +696,58 @@ const enMessages: Record<MessageKey, string> = {
   'mobile.back': 'Back',
   'mobile.editInputs': 'Edit inputs',
   'mobile.resultsTitle': 'Estimate',
+
+  'summary.title': 'Your estimated bill',
+  'summary.ivaIncluded': 'incl. VAT',
+  'summary.kwh': 'Projected kWh',
+  'summary.kwhValue': '{kwh} kWh',
+  'summary.nextCutoff': 'Next cutoff',
+  'summary.daysLeft': '{days} days left',
+  'summary.daysLeftOne': '1 day left',
+  'summary.daysLeftNone': 'cutoff is today',
+  'summary.season': 'Season',
+  'summary.periodProgress': 'Day {day} of {total}',
+  'summary.periodProgressLabel': 'Billing period progress',
+  'result.howCalculated': 'How we calculated this',
+
+  'progress.title': 'Period progress',
+  'progress.hint':
+    'Add another reading in a few days to see how your usage is progressing through this period.',
+  'progress.savedReading': 'Saved reading: {reading} kWh on {date}.',
+  'progress.privacy': 'Your readings are stored only in this browser.',
+  'progress.chartLabel':
+    'Usage so far this period: {kwh} kWh over {days} of {total} days. At your overall pace you would close at about {projected} kWh.',
+  'progress.axisDays': 'Days since cutoff',
+  'progress.today': 'Today',
+  'progress.legendActual': 'Your readings',
+  'progress.legendProjection': 'Overall pace',
+  'progress.legendRecent': 'Recent pace',
+  'progress.dacLimit': 'DAC limit',
+  'progress.subsidized': 'Subsidized limit',
+  'progress.listTitle': 'Your readings this period',
+  'progress.colDate': 'Date',
+  'progress.colReading': 'Reading',
+  'progress.colInterval': 'kWh since previous',
+  'progress.colDaily': 'kWh/day',
+  'progress.cutoffRow': 'Previous cutoff',
+  'progress.colActions': 'Actions',
+  'progress.remove': 'Delete the reading from {date}',
+  'progress.clear': "Clear this period's readings",
+  'progress.trendRising':
+    'Your recent usage ({recent} kWh/day) is {percent}% higher than your earlier average this period ({earlier} kWh/day).',
+  'progress.trendFalling':
+    'Your recent usage ({recent} kWh/day) is {percent}% lower than your earlier average this period ({earlier} kWh/day).',
+  'progress.trendSteady':
+    'Your recent usage ({recent} kWh/day) is similar to your earlier average this period ({earlier} kWh/day).',
+  'progress.projectionWithin':
+    'At your overall pace you would close the period at about {kwh} kWh, within the {block} block.',
+  'progress.projectionAbove':
+    'At your overall pace you would close the period at about {kwh} kWh, above {block}: anything over {limit} kWh is billed as Excess.',
+  'progress.projectionSubsidizedWithin':
+    'At your overall pace you would close the period at about {kwh} kWh, within the subsidized limit.',
+  'progress.projectionSubsidizedAbove':
+    'At your overall pace you would close the period at about {kwh} kWh, above the subsidized limit ({limit} kWh).',
+  'progress.projectionPlain': 'At your overall pace you would close the period at about {kwh} kWh.',
 
   'form.headerTitle': 'Your service details',
   'form.headerBlurb': 'Confirm the tariff and summer start month from your CFE bill.',
