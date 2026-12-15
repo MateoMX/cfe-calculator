@@ -1192,7 +1192,7 @@
 
 .allowance-chart--mixed {
   --allowance-mixed-bar-width: 1.2rem;
-  --allowance-mixed-marker-gutter: 0.65rem;
+  --allowance-mixed-marker-gutter: 1.15rem;
   position: relative;
   display: block;
   height: auto;
@@ -1272,6 +1272,10 @@
 
 .allowance-marker--mixed .allowance-marker-triangle {
   left: 0;
+}
+
+.allowance-marker--mixed .allowance-marker-finger {
+  width: var(--allowance-mixed-marker-gutter);
 }
 
 .allowance-marker--mixed .allowance-marker-line {
@@ -1497,7 +1501,9 @@
 }
 
 .allowance-marker--dac {
-  --marker-color: #db2777;
+  /* The DAC threshold is a plain black triangle; "your usage" is a pointing
+     finger, so the two never rely on colour alone to be told apart. */
+  --marker-color: #111827;
 }
 
 .allowance-marker--alert {
@@ -1515,6 +1521,28 @@
   border-left: 8px solid var(--marker-color);
   transform: translateY(-50%);
   filter: var(--marker-outline);
+}
+
+.allowance-marker--dac .allowance-marker-triangle,
+.allowance-marker-legend-item--dac .allowance-marker-swatch {
+  border-top-width: 6px;
+  border-bottom-width: 6px;
+  border-left-width: 10px;
+}
+
+/* Pointing finger for "your usage": spans the gutter and column gap so the
+   fingertip touches the bar. */
+.allowance-marker-finger {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--allowance-marker-gutter) + var(--allowance-col-gap) - 1px);
+  max-width: 1.5rem;
+  height: auto;
+  color: var(--marker-color);
+  transform: translateY(-50%);
+  filter: var(--marker-outline);
+  overflow: visible;
 }
 
 .allowance-marker-line {
@@ -1555,7 +1583,7 @@
 }
 
 .allowance-marker-legend-item--dac {
-  --marker-color: #db2777;
+  --marker-color: #111827;
 }
 
 .allowance-marker-legend-item--alert {
@@ -1575,6 +1603,13 @@
   border-bottom: 5px solid transparent;
   border-left: 8px solid var(--marker-color);
   filter: var(--marker-outline);
+}
+
+.allowance-marker-swatch.allowance-marker-swatch--finger {
+  width: 1.2rem;
+  height: auto;
+  border: 0;
+  color: var(--marker-color);
 }
 
 @media (max-width: 420px) {

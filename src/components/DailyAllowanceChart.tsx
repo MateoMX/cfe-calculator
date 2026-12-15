@@ -302,6 +302,30 @@ function usedPercent(segment: ZoneSegment): number {
   return Math.min(100, Math.round((segment.usedKwh / total) * 100))
 }
 
+/**
+ * Right-pointing hand used for the "your usage" marker. It is a different shape
+ * from the DAC triangle, so the two stay distinguishable whatever their colours.
+ * Filled with `currentColor`; the knuckle creases are cut out in white.
+ */
+function PointingFinger({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 16" aria-hidden="true" focusable="false">
+      <g fill="currentColor">
+        <rect x="0.5" y="5" width="3" height="9.5" rx="0.9" />
+        <rect x="4" y="3.6" width="10.5" height="11.4" rx="3" />
+        <rect x="9" y="3.6" width="14.5" height="4.6" rx="2.3" />
+      </g>
+      <path
+        d="M7.2 8.2H13.4M7.2 10.6H13M7.2 13H12.4"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="0.9"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
 function BandDetailCard({
   segment,
   formatBand,
@@ -607,7 +631,7 @@ function ProfileChart({
           title={`${t('allowance.yourAverage')}: ${formatUsage(averageDailyKwh)} kWh/${unit}`}
           aria-hidden="true"
         >
-          <span className="allowance-marker-triangle" />
+          <PointingFinger className="allowance-marker-finger" />
           <span className="allowance-marker-line" />
         </span>
       </div>
@@ -618,7 +642,7 @@ function ProfileChart({
             currentPaceAboveDacLimit ? ' allowance-marker-legend-item--alert' : ''
           }`}
         >
-          <span className="allowance-marker-swatch" />
+          <PointingFinger className="allowance-marker-swatch allowance-marker-swatch--finger" />
           <span>
             {t('allowance.yourAverage')}:{' '}
             <strong>
@@ -835,7 +859,7 @@ function SeasonColumn({
               style={{ bottom: `${usageMarkerPct}%` }}
               aria-hidden="true"
             >
-              <span className="allowance-marker-triangle" />
+              <PointingFinger className="allowance-marker-finger" />
               <span className="allowance-marker-line" />
             </span>
           </div>
@@ -1040,7 +1064,7 @@ function MixedSplitChart({
             currentPaceAboveDacLimit ? ' allowance-marker-legend-item--alert' : ''
           }`}
         >
-          <span className="allowance-marker-swatch" />
+          <PointingFinger className="allowance-marker-swatch allowance-marker-swatch--finger" />
           <span>
             {t('allowance.yourAverage')}:{' '}
             <strong>

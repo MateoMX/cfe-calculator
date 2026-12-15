@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { estimateBill } from './estimate'
 import {
   buildPeriodProgress,
+  checkReadingEdit,
   createReadingLog,
   periodKeyFor,
   pruneReadingLogs,
   removeReading,
+  replaceReading,
   upsertReading,
   type ReadingLog,
 } from './readingLog'
@@ -74,6 +76,42 @@ describe('reading log', () => {
     expect(upsertReading(log, { date: '2026-11-10', reading: 12350 })).toBe(log)
     // In between is fine.
     expect(upsertReading(log, { date: '2026-11-20', reading: 12350 }).entries).toHaveLength(3)
+  })
+
+  it('validates manually added and edited readings', () => {
+    const log = logWith([
+      ['2026-11-15', 12300],
+      ['2026-12-01', 12450],
+    ])
+    const add = { maxDate: '2026-12-14' }
+    expect(checkReadingEdit(log, { date: '2026-11-05', reading: 12100 }, add)).toBeNull()
+    expect(checkReadingEdit(log, { date: '', reading: 12100 }, add)).toBe('invalidDate')
+    expect(checkReadingEdit(log, { date: '2026-10-25', reading: 12100 }, add)).toBe('dateOutOfRange')
+    expect(checkReadingEdit(log, { date: '2026-12-15', reading: 12500 }, add)).toBe('dateOutOfRange')
+    expect(checkReadingEdit(log, { date: '2026-11-15', reading: 12300 }, add)).toBe('duplicateDate')
+    expect(checkReadingEdit(log, { date: '2026-11-05', reading: Number.NaN }, add)).toBe('invalidReading')
+    expect(checkReadingEdit(log, { date: '2026-11-05', reading: 11900 }, add)).toBe('belowPrevious')
+    expect(checkReadingEdit(log, { date: '2026-11-20', reading: 12500 }, add)).toBe('outOfOrder')
+
+    // Editing an entry may keep or move its own date and ignores its old value.
+    const edit = { maxDate: '2026-12-14', replacingDate: '2026-11-15' }
+    expect(checkReadingEdit(log, { date: '2026-11-15', reading: 12200 }, edit)).toBeNull()
+    expect(checkReadingEdit(log, { date: '2026-11-20', reading: 12440 }, edit)).toBeNull()
+    expect(checkReadingEdit(log, { date: '2026-12-01', reading: 12440 }, edit)).toBe('duplicateDate')
+  })
+
+  it('replaces a reading, moving it to a new date when asked', () => {
+    const log = logWith([
+      ['2026-11-15', 12300],
+      ['2026-12-01', 12450],
+    ])
+    expect(replaceReading(log, '2026-11-15', { date: '2026-11-20', reading: 12320 }).entries).toEqual([
+      { date: '2026-11-20', reading: 12320 },
+      { date: '2026-12-01', reading: 12450 },
+    ])
+    // A replacement that would run the meter backwards leaves the log untouched.
+    expect(replaceReading(log, '2026-11-15', { date: '2026-11-15', reading: 12500 })).toBe(log)
+    expect(replaceReading(log, '2026-11-15', { date: '2026-11-15', reading: 12300 })).toBe(log)
   })
 
   it('builds progress for three readings with interval paces, trend and 1B thresholds', () => {

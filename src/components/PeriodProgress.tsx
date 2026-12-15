@@ -1,9 +1,18 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { calendarDaysBetween, formatDisplayDate, parseISODate, todayISO } from '../domain/dates'
+import { useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import {
+  addDays,
+  calendarDaysBetween,
+  formatDisplayDate,
+  parseISODate,
+  todayISO,
+} from '../domain/dates'
 import {
   buildPeriodProgress,
+  checkReadingEdit,
   type PeriodProgress as PeriodProgressData,
   type PeriodThreshold,
+  type ReadingEntry,
+  type ReadingEditError,
   type ReadingLog,
 } from '../domain/readingLog'
 import type { FullEstimate } from '../domain/types'
@@ -13,6 +22,8 @@ import './PeriodProgress.css'
 interface Props {
   estimate: FullEstimate
   log: ReadingLog
+  /** Add a reading, or replace the one at `replacingDate` (its date may change). */
+  onSaveReading: (entry: ReadingEntry, replacingDate?: string) => void
   onRemoveReading: (date: string) => void
   onClearReadings: () => void
 }
@@ -301,13 +312,157 @@ function TrendSummary({ progress }: { progress: PeriodProgressData }) {
   return <p className="period-trend">{sentences.join(' ')}</p>
 }
 
-export function PeriodProgress({ estimate, log, onRemoveReading, onClearReadings }: Props) {
+type EditTarget = { mode: 'add' } | { mode: 'edit'; date: string }
+
+const EDIT_ERROR_KEYS = {
+  invalidDate: 'progress.errorInvalidDate',
+  dateOutOfRange: 'progress.errorDateOutOfRange',
+  duplicateDate: 'progress.errorDuplicateDate',
+  invalidReading: 'progress.errorInvalidReading',
+  belowPrevious: 'progress.errorBelowPrevious',
+  outOfOrder: 'progress.errorOutOfOrder',
+} as const satisfies Record<ReadingEditError, string>
+
+/** Small inline form to add a reading or correct an existing one. */
+function ReadingEditor({
+  log,
+  target,
+  maxDate,
+  onSave,
+  onCancel,
+}: {
+  log: ReadingLog
+  target: EditTarget
+  maxDate: string
+  onSave: (entry: ReadingEntry, replacingDate?: string) => void
+  onCancel: () => void
+}) {
+  const { language, t } = useI18n()
+  const titleId = useId()
+  const dateId = useId()
+  const readingId = useId()
+  const errorId = useId()
+  const existing =
+    target.mode === 'edit' ? log.entries.find((item) => item.date === target.date) : undefined
+  const minDate = addDays(log.previousCutoffDate, 1)
+  const [date, setDate] = useState(existing?.date ?? '')
+  const [reading, setReading] = useState(existing ? String(existing.reading) : '')
+  const [error, setError] = useState<ReadingEditError | null>(null)
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const entry = { date, reading: reading.trim() === '' ? Number.NaN : Number(reading) }
+    const replacingDate = target.mode === 'edit' ? target.date : undefined
+    const problem = checkReadingEdit(log, entry, { replacingDate, maxDate })
+    if (problem) {
+      setError(problem)
+      return
+    }
+    onSave(entry, replacingDate)
+  }
+
+  const errorMessage =
+    error &&
+    t(EDIT_ERROR_KEYS[error], {
+      min: formatDisplayDate(minDate, language),
+      max: formatDisplayDate(maxDate, language),
+      previous: formatKwh(log.previousReading, language, 0),
+    })
+
+  return (
+    <form className="period-editor" aria-labelledby={titleId} onSubmit={submit} noValidate>
+      <h4 id={titleId} className="period-editor-title">
+        {target.mode === 'edit'
+          ? t('progress.editTitle', { date: formatDisplayDate(target.date, language) })
+          : t('progress.addTitle')}
+      </h4>
+      <div className="period-editor-fields">
+        <label htmlFor={dateId}>
+          {t('progress.colDate')}
+          <input
+            id={dateId}
+            type="date"
+            value={date}
+            min={minDate}
+            max={maxDate}
+            required
+            aria-invalid={error === 'invalidDate' || error === 'dateOutOfRange' || error === 'duplicateDate'}
+            aria-describedby={error ? errorId : undefined}
+            onChange={(event) => {
+              setDate(event.target.value)
+              setError(null)
+            }}
+          />
+        </label>
+        <label htmlFor={readingId}>
+          {t('progress.readingLabel')}
+          <input
+            id={readingId}
+            type="number"
+            inputMode="numeric"
+            min={log.previousReading}
+            step="any"
+            value={reading}
+            required
+            aria-invalid={error === 'invalidReading' || error === 'belowPrevious' || error === 'outOfOrder'}
+            aria-describedby={error ? errorId : undefined}
+            onChange={(event) => {
+              setReading(event.target.value)
+              setError(null)
+            }}
+          />
+        </label>
+      </div>
+      {errorMessage && (
+        <p id={errorId} className="error period-editor-error" role="alert">
+          {errorMessage}
+        </p>
+      )}
+      <div className="period-editor-actions">
+        <button type="button" className="period-clear" onClick={onCancel}>
+          {t('progress.cancel')}
+        </button>
+        <button type="submit" className="period-save">
+          {t('progress.save')}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+export function PeriodProgress({
+  estimate,
+  log,
+  onSaveReading,
+  onRemoveReading,
+  onClearReadings,
+}: Props) {
   const { language, t } = useI18n()
   const titleId = useId()
   const progress = useMemo(() => buildPeriodProgress(estimate, log), [estimate, log])
   const readings = progress.points.slice(1)
+  const [editing, setEditing] = useState<EditTarget | null>(null)
+  const maxDate = estimate.input.currentReadingDate
 
   if (readings.length === 0) return null
+
+  const editor = editing ? (
+    <ReadingEditor
+      key={editing.mode === 'edit' ? `edit-${editing.date}` : 'add'}
+      log={log}
+      target={editing}
+      maxDate={maxDate}
+      onSave={(entry, replacingDate) => {
+        onSaveReading(entry, replacingDate)
+        setEditing(null)
+      }}
+      onCancel={() => setEditing(null)}
+    />
+  ) : (
+    <button type="button" className="period-add" onClick={() => setEditing({ mode: 'add' })}>
+      <span aria-hidden="true">+</span> {t('progress.addReading')}
+    </button>
+  )
 
   if (readings.length === 1) {
     const only = readings[0]!
@@ -322,6 +477,7 @@ export function PeriodProgress({ estimate, log, onRemoveReading, onClearReadings
           })}{' '}
           {t('progress.privacy')}
         </p>
+        {editor}
       </section>
     )
   }
@@ -359,20 +515,51 @@ export function PeriodProgress({ estimate, log, onRemoveReading, onClearReadings
             <td />
           </tr>
           {readings.map((point) => (
-            <tr key={point.date}>
+            <tr
+              key={point.date}
+              className={
+                editing?.mode === 'edit' && editing.date === point.date
+                  ? 'period-readings-row--editing'
+                  : undefined
+              }
+            >
               <td>{shortDate(point.date, language)}</td>
               <td>{formatKwh(point.reading, language, 0)}</td>
               <td>{formatKwh(point.intervalKwh, language, 0)}</td>
               <td>{point.intervalDailyKwh != null ? kwh1(point.intervalDailyKwh) : '—'}</td>
-              <td>
+              <td className="period-row-actions">
                 <button
                   type="button"
-                  className="period-remove"
+                  className="period-row-button period-edit"
+                  aria-label={t('progress.edit', {
+                    date: formatDisplayDate(point.date, language),
+                  })}
+                  title={t('progress.edit', { date: formatDisplayDate(point.date, language) })}
+                  aria-pressed={editing?.mode === 'edit' && editing.date === point.date}
+                  onClick={() => setEditing({ mode: 'edit', date: point.date })}
+                >
+                  <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                    <path
+                      d="M12.8 4.2l3 3L7.5 15.5l-3.6.6.6-3.6z M11.2 5.8l3 3"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinejoin="round"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className="period-row-button period-remove"
                   aria-label={t('progress.remove', {
                     date: formatDisplayDate(point.date, language),
                   })}
                   title={t('progress.remove', { date: formatDisplayDate(point.date, language) })}
-                  onClick={() => onRemoveReading(point.date)}
+                  onClick={() => {
+                    if (editing?.mode === 'edit' && editing.date === point.date) setEditing(null)
+                    onRemoveReading(point.date)
+                  }}
                 >
                   <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
                     <path
@@ -389,6 +576,7 @@ export function PeriodProgress({ estimate, log, onRemoveReading, onClearReadings
           ))}
         </tbody>
       </table>
+      {editor}
       <div className="period-progress-footer">
         <p className="period-progress-meta">{t('progress.privacy')}</p>
         <button type="button" className="period-clear" onClick={onClearReadings}>

@@ -1221,6 +1221,74 @@ describe('App', () => {
     ])
   })
 
+  it('lets the user correct a saved reading and add earlier ones to the period progress', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem(
+      'cfe-calculator.readings.v1',
+      JSON.stringify({
+        '2026-10-25|12000|bimestral': {
+          periodKey: '2026-10-25|12000|bimestral',
+          previousCutoffDate: '2026-10-25',
+          previousReading: 12000,
+          billingCycle: 'bimestral',
+          entries: [{ date: '2026-11-15', reading: 12300 }],
+        },
+      }),
+    )
+    render(<App initialLanguage="es" />)
+
+    const previousReading = screen.getByLabelText(/Lectura anterior \(kWh del medidor al corte previo\)/i)
+    const currentReading = screen.getByLabelText(/Lectura actual \(kWh del medidor hoy\)/i)
+    const previousCutoff = screen.getByLabelText(/Fecha de corte del recibo anterior/i)
+    const currentReadingDate = screen.getByLabelText(/Fecha de la lectura actual/i)
+    await user.clear(previousReading)
+    await user.type(previousReading, '12000')
+    await user.clear(previousCutoff)
+    await user.type(previousCutoff, '2026-10-25')
+    await user.clear(currentReading)
+    await user.type(currentReading, '12450')
+    await user.clear(currentReadingDate)
+    await user.type(currentReadingDate, '2026-12-01')
+    await user.click(screen.getByRole('button', { name: /Calcular estimación/i }))
+
+    const progress = await screen.findByRole('region', { name: /Avance del periodo/i })
+
+    // Correct the 15 Nov reading.
+    await user.click(
+      within(progress).getByRole('button', { name: /Editar la lectura del 15 de noviembre de 2026/i }),
+    )
+    const editForm = within(progress).getByRole('form', { name: /Editar la lectura del 15 de noviembre/i })
+    const editReading = within(editForm).getByLabelText(/Lectura del medidor/i)
+    await user.clear(editReading)
+    await user.type(editReading, '12500')
+    await user.click(within(editForm).getByRole('button', { name: /^Guardar$/i }))
+    expect(within(editForm).getByRole('alert')).toHaveTextContent(/no puede retroceder/i)
+    await user.clear(editReading)
+    await user.type(editReading, '12280')
+    await user.click(within(editForm).getByRole('button', { name: /^Guardar$/i }))
+    expect(within(progress).queryByRole('form')).not.toBeInTheDocument()
+
+    // Add an earlier reading as a new row.
+    await user.click(within(progress).getByRole('button', { name: /Agregar una lectura/i }))
+    const addForm = within(progress).getByRole('form', { name: /Agregar una lectura/i })
+    await user.type(within(addForm).getByLabelText(/^Fecha$/i), '2026-11-05')
+    await user.type(within(addForm).getByLabelText(/Lectura del medidor/i), '12150')
+    await user.click(within(addForm).getByRole('button', { name: /^Guardar$/i }))
+
+    const rows = within(progress).getAllByRole('row')
+    expect(rows).toHaveLength(5)
+    expect(rows[2]).toHaveTextContent(/12,150/)
+    expect(rows[3]).toHaveTextContent(/12,280/)
+    expect(rows[4]).toHaveTextContent(/12,450/)
+
+    const stored = JSON.parse(window.localStorage.getItem('cfe-calculator.readings.v1') ?? '{}')
+    expect(stored['2026-10-25|12000|bimestral'].entries).toEqual([
+      { date: '2026-11-05', reading: 12150 },
+      { date: '2026-11-15', reading: 12280 },
+      { date: '2026-12-01', reading: 12450 },
+    ])
+  })
+
   it('auto-calculates a valid share link without recording a reading', async () => {
     window.location.hash = hashForCalculatorInput({
       tariffCode: '1B',

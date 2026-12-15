@@ -67,6 +67,59 @@ export function removeReading(log: ReadingLog, date: string): ReadingLog {
   return { ...log, entries: log.entries.filter((item) => item.date !== date) }
 }
 
+/** Why a manually entered or edited reading cannot be saved. */
+export type ReadingEditError =
+  | 'invalidDate'
+  | 'dateOutOfRange'
+  | 'duplicateDate'
+  | 'invalidReading'
+  | 'belowPrevious'
+  | 'outOfOrder'
+
+export interface ReadingEditOptions {
+  /** Date of the entry being edited (it may move to a new date); omit when adding. */
+  replacingDate?: string
+  /** Latest date a reading may have (inclusive), normally the estimate's reading date. */
+  maxDate: string
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+
+/**
+ * Check a reading the user typed into the progress table. Dates must fall after
+ * the period's cutoff and no later than `maxDate`, and the meter may never run
+ * backwards relative to the cutoff reading or the other entries.
+ */
+export function checkReadingEdit(
+  log: ReadingLog,
+  entry: ReadingEntry,
+  options: ReadingEditOptions,
+): ReadingEditError | null {
+  if (!ISO_DATE.test(entry.date)) return 'invalidDate'
+  if (entry.date <= log.previousCutoffDate || entry.date > options.maxDate) return 'dateOutOfRange'
+  const others = log.entries.filter((item) => item.date !== options.replacingDate)
+  if (others.some((item) => item.date === entry.date)) return 'duplicateDate'
+  if (!Number.isFinite(entry.reading) || entry.reading < 0) return 'invalidReading'
+  if (entry.reading < log.previousReading) return 'belowPrevious'
+  for (const other of others) {
+    if (other.date < entry.date && other.reading > entry.reading) return 'outOfOrder'
+    if (other.date > entry.date && other.reading < entry.reading) return 'outOfOrder'
+  }
+  return null
+}
+
+/**
+ * Replace the entry at `oldDate` with `entry` (possibly on a different date).
+ * Returns the log unchanged when the result would make the meter run backwards.
+ */
+export function replaceReading(log: ReadingLog, oldDate: string, entry: ReadingEntry): ReadingLog {
+  const existing = log.entries.find((item) => item.date === oldDate)
+  if (existing && existing.date === entry.date && existing.reading === entry.reading) return log
+  const base = removeReading(log, oldDate)
+  const next = upsertReading(base, entry)
+  return next === base ? log : next
+}
+
 export interface PeriodProgressPoint {
   date: string
   /** Days since the previous cutoff (0 for the cutoff itself). */

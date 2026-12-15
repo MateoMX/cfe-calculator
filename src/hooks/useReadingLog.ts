@@ -5,6 +5,8 @@ import {
   periodKeyFor,
   pruneReadingLogs,
   removeReading as removeLogReading,
+  replaceReading,
+  type ReadingEntry,
   upsertReading,
   type PeriodKeyInput,
   type ReadingLog,
@@ -45,6 +47,11 @@ export interface ReadingLogApi {
   log: ReadingLog | null
   /** Upsert the input's current reading into the log for the input's own period. */
   recordReading: (input: CalculatorInput) => void
+  /**
+   * Add a reading to the active period's log, or replace the one at
+   * `replacingDate` (the date may change). Callers validate with checkReadingEdit.
+   */
+  saveReading: (entry: ReadingEntry, replacingDate?: string) => void
   removeReading: (date: string) => void
   clearLog: () => void
 }
@@ -83,6 +90,22 @@ export function useReadingLog(activePeriod: PeriodKeyInput | null): ReadingLogAp
     [update],
   )
 
+  const saveReading = useCallback(
+    (entry: ReadingEntry, replacingDate?: string) => {
+      if (!activeKey || !activePeriod) return
+      update((current) => {
+        const existing = current[activeKey] ?? createReadingLog(activePeriod)
+        const nextLog =
+          replacingDate != null
+            ? replaceReading(existing, replacingDate, entry)
+            : upsertReading(existing, entry)
+        if (nextLog === existing) return current
+        return pruneReadingLogs({ ...current, [activeKey]: nextLog }, MAX_STORED_PERIODS)
+      })
+    },
+    [activeKey, activePeriod, update],
+  )
+
   const removeReading = useCallback(
     (date: string) => {
       if (!activeKey) return
@@ -110,6 +133,7 @@ export function useReadingLog(activePeriod: PeriodKeyInput | null): ReadingLogAp
   return {
     log: activeKey ? (logs[activeKey] ?? null) : null,
     recordReading,
+    saveReading,
     removeReading,
     clearLog,
   }

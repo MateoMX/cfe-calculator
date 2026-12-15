@@ -212,7 +212,7 @@
 
 .period-readings th:last-child,
 .period-readings td:last-child {
-  width: 2.75rem;
+  width: 5.4rem;
   padding-right: 0;
   text-align: right;
 }
@@ -228,7 +228,7 @@
   color: var(--muted);
 }
 
-.period-remove {
+.period-row-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -249,7 +249,23 @@
   background: color-mix(in srgb, #b42318 6%, #ffffff);
 }
 
-.period-remove svg {
+.period-edit:hover,
+.period-edit:focus-visible,
+.period-edit[aria-pressed='true'] {
+  color: var(--period-gold-strong);
+  border-color: color-mix(in srgb, var(--period-gold) 45%, var(--border));
+  background: color-mix(in srgb, var(--period-gold) 10%, #ffffff);
+}
+
+.period-row-actions {
+  white-space: nowrap;
+}
+
+.period-readings-row--editing td {
+  background: color-mix(in srgb, var(--period-gold) 12%, #ffffff);
+}
+
+.period-row-button svg {
   width: 1rem;
   height: 1rem;
 }
@@ -282,4 +298,89 @@
 .period-clear:focus-visible {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.period-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.5rem;
+  margin-top: 0.6rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px dashed color-mix(in srgb, var(--period-gold-strong) 55%, var(--border));
+  border-radius: 10px;
+  background: transparent;
+  color: var(--period-gold-strong);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.period-add:hover,
+.period-add:focus-visible {
+  background: color-mix(in srgb, var(--period-gold) 10%, #ffffff);
+}
+
+.period-editor {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--period-gold) 45%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--period-gold) 6%, #ffffff);
+}
+
+.result .period-editor-title,
+.period-editor-title {
+  margin: 0 0 0.55rem;
+  font-size: 0.9rem;
+}
+
+.period-editor-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.6rem;
+}
+
+.period-editor-fields label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.period-editor-fields input {
+  width: 100%;
+  min-height: 2.5rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.5rem 0.65rem;
+  background: #fff;
+  color: var(--text);
+}
+
+.period-editor-fields input[aria-invalid='true'] {
+  border-color: #b42318;
+}
+
+.period-editor .period-editor-error {
+  margin: 0.5rem 0 0;
+}
+
+.period-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+
+.period-save {
+  min-height: 2.5rem;
+  padding: 0.4rem 1rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
 }

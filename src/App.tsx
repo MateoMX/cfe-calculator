@@ -349,6 +349,7 @@ function AppContent() {
       <PeriodProgress
         estimate={estimate}
         log={readingLog.log}
+        onSaveReading={readingLog.saveReading}
         onRemoveReading={readingLog.removeReading}
         onClearReadings={readingLog.clearLog}
       />

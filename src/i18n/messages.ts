@@ -175,6 +175,20 @@ const esMessages = {
   'progress.colActions': 'Acciones',
   'progress.remove': 'Eliminar la lectura del {date}',
   'progress.clear': 'Borrar las lecturas de este periodo',
+  'progress.edit': 'Editar la lectura del {date}',
+  'progress.addReading': 'Agregar una lectura',
+  'progress.addTitle': 'Agregar una lectura',
+  'progress.editTitle': 'Editar la lectura del {date}',
+  'progress.readingLabel': 'Lectura del medidor (kWh)',
+  'progress.save': 'Guardar',
+  'progress.cancel': 'Cancelar',
+  'progress.errorInvalidDate': 'Escribe una fecha válida.',
+  'progress.errorDateOutOfRange': 'La fecha debe estar entre el {min} y el {max}.',
+  'progress.errorDuplicateDate': 'Ya hay una lectura en esa fecha; edítala en su lugar.',
+  'progress.errorInvalidReading': 'Escribe la lectura del medidor como un número.',
+  'progress.errorBelowPrevious': 'La lectura no puede ser menor que la del corte anterior ({previous} kWh).',
+  'progress.errorOutOfOrder':
+    'El medidor no puede retroceder: la lectura debe quedar entre la lectura anterior y la siguiente.',
   'progress.trendRising':
     'Tu consumo reciente ({recent} kWh/día) es {percent}% mayor que tu promedio anterior en este periodo ({earlier} kWh/día).',
   'progress.trendFalling':
@@ -741,6 +755,20 @@ const enMessages: Record<MessageKey, string> = {
   'progress.colActions': 'Actions',
   'progress.remove': 'Delete the reading from {date}',
   'progress.clear': "Clear this period's readings",
+  'progress.edit': 'Edit the reading from {date}',
+  'progress.addReading': 'Add a reading',
+  'progress.addTitle': 'Add a reading',
+  'progress.editTitle': 'Edit the reading from {date}',
+  'progress.readingLabel': 'Meter reading (kWh)',
+  'progress.save': 'Save',
+  'progress.cancel': 'Cancel',
+  'progress.errorInvalidDate': 'Enter a valid date.',
+  'progress.errorDateOutOfRange': 'The date must be between {min} and {max}.',
+  'progress.errorDuplicateDate': 'There is already a reading on that date; edit it instead.',
+  'progress.errorInvalidReading': 'Enter the meter reading as a number.',
+  'progress.errorBelowPrevious': "The reading can't be lower than the previous cutoff reading ({previous} kWh).",
+  'progress.errorOutOfOrder':
+    "The meter can't run backwards: the reading must fall between the readings before and after it.",
   'progress.trendRising':
     'Your recent usage ({recent} kWh/day) is {percent}% higher than your earlier average this period ({earlier} kWh/day).',
   'progress.trendFalling':
