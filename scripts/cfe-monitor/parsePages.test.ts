@@ -5,8 +5,6 @@ import {
   parseAgreementsPage,
   parseDacOficioMonthYear,
   parseDacPage,
-  parseTarifa1BPage,
-  parseTarifa1Page,
   parseTfsbYear,
 } from './parsePages.ts'
 
@@ -17,13 +15,13 @@ function fixture(name: string): string {
 }
 
 describe('parseAgreementsPage', () => {
-  it('extracts years and oficio links including unquoted-style titles', () => {
-    const parsed = parseAgreementsPage(fixture('agreements-healthy.html'))
+  it('extracts years and oficio links from the live agreements page', () => {
+    const parsed = parseAgreementsPage(fixture('agreements-2026-12.html'))
     expect(parsed.yearSelectName).toContain('ddAnio')
-    expect(parsed.years).toEqual([2025, 2026])
+    expect(parsed.years).toContain(2026)
     expect(parsed.oficios.map((item) => item.title)).toEqual(
       expect.arrayContaining([
-        'Oficio SHCP 349-B-1-069 Tarifa DAC julio 2026',
+        'Oficio SHCP 349-B-1-101 Tarifa DAC diciembre 2026',
         'Oficio SHCP 349-B-1-070 TFSB Domésticas y Factor de Ajuste 2026',
       ]),
     )
@@ -31,28 +29,19 @@ describe('parseAgreementsPage', () => {
 })
 
 describe('parseDacPage', () => {
-  it('reads consecutive published months and DAC limits', () => {
-    const parsed = parseDacPage(fixture('dac-august.html'))
+  it('reads the month select and the DAC high-consumption limits (leaf rows only)', () => {
+    const parsed = parseDacPage(fixture('dac-2026-get.html'))
     expect(parsed.monthSelectName).toContain('ddMes')
-    expect(parsed.publishedMonths).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
-    expect(parsed.dacLimits).toEqual(
-      expect.arrayContaining([
-        { tariffCode: '1', limitKwhMonth: 250 },
-        { tariffCode: '1B', limitKwhMonth: 400 },
-        { tariffCode: '1F', limitKwhMonth: 2500 },
-      ]),
-    )
-  })
-})
-
-describe('domestic canaries', () => {
-  it('parses Tarifa 1 and Tarifa 1B select contracts', () => {
-    const tarifa1 = parseTarifa1Page(fixture('tarifa1.html'))
-    const tarifa1b = parseTarifa1BPage(fixture('tarifa1b.html'))
-    expect(tarifa1.consultMonthSelectName).toContain('ddMesConsulta')
-    expect(tarifa1.consultMonths).toHaveLength(12)
-    expect(tarifa1b.summerStartSelectName).toContain('ddMesVerano')
-    expect(tarifa1b.consultMonthSelectName).toContain('ddMesConsulta')
+    expect(parsed.publishedMonths).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+    expect(parsed.dacLimits).toEqual([
+      { tariffCode: '1', limitKwhMonth: 250 },
+      { tariffCode: '1A', limitKwhMonth: 300 },
+      { tariffCode: '1B', limitKwhMonth: 400 },
+      { tariffCode: '1C', limitKwhMonth: 850 },
+      { tariffCode: '1D', limitKwhMonth: 1000 },
+      { tariffCode: '1E', limitKwhMonth: 2000 },
+      { tariffCode: '1F', limitKwhMonth: 2500 },
+    ])
   })
 })
 

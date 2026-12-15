@@ -1,4 +1,4 @@
-/** Committed structural expectations for CFE household tariff pages. */
+/** Structural expectations and constants for the CFE household tariff pages. */
 
 export const SPANISH_MONTHS = [
   'ENERO',
@@ -50,17 +50,10 @@ export const EXPECTED_DAC = {
   expectedLimitCodes: ['1', '1A', '1B', '1C', '1D', '1E', '1F'] as const,
 } as const
 
-export const EXPECTED_TARIFA_1 = {
-  consultMonthSelectNameIncludes: 'ddMesConsulta',
-} as const
-
-export const EXPECTED_TARIFA_1B = {
-  summerStartSelectNameIncludes: 'ddMesVerano',
-  consultMonthSelectNameIncludes: 'ddMesConsulta',
-} as const
-
 export const USER_AGENT =
-  'CFE-Calculator-Monitor/1.0 (+https://github.com; weekly tariff publication check)'
+  'CFE-Calculator-RateSync/2.0 (+https://github.com; twice-weekly public tariff sync)'
 
 export const FETCH_TIMEOUT_MS = 30_000
 export const FETCH_RETRIES = 2
+/** Pause between consecutive portal requests (a random 0–100 ms is added). */
+export const POLITENESS_DELAY_MS = 175
