@@ -1,17 +1,10 @@
 import { load, type CheerioAPI } from 'cheerio'
-import {
-  EXPECTED_AGREEMENTS,
-  EXPECTED_DAC,
-  EXPECTED_TARIFA_1,
-  EXPECTED_TARIFA_1B,
-  SPANISH_MONTH_TO_NUMBER,
-} from './expectedSchema.ts'
+import { EXPECTED_AGREEMENTS, EXPECTED_DAC, SPANISH_MONTH_TO_NUMBER } from './expectedSchema.ts'
 import type {
   DacLimitRow,
   OficioLink,
   ParsedAgreementsPage,
   ParsedDacPage,
-  ParsedDomesticCanaryPage,
 } from './types.ts'
 
 type SelectEl = ReturnType<CheerioAPI>
@@ -127,8 +120,10 @@ export function parseDacPage(html: string): ParsedDacPage {
 
   const dacLimits: DacLimitRow[] = []
   $('tr').each((_i, row) => {
+    // Outer layout rows wrap the whole limits table; only read leaf rows.
+    if ($(row).find('table').length > 0) return
     const cells = $(row)
-      .find('td')
+      .children('td')
       .toArray()
       .map((cell) => normalizeText($(cell).text()))
     if (cells.length < 2) return
@@ -137,7 +132,7 @@ export function parseDacPage(html: string): ParsedDacPage {
     if (!codeMatch) return
     const amountCell =
       cells.find((cell, index) => index > 0 && /\d/.test(cell.replace(/,/g, ''))) ?? ''
-    const amount = Number(amountCell.replace(/,/g, '').replace(/[^\d.]/g, ''))
+    const amount = Number(/[\d.]+/.exec(amountCell.replace(/,/g, ''))?.[0] ?? NaN)
     if (!Number.isFinite(amount) || amount <= 0) return
     dacLimits.push({
       tariffCode: normalizeTariffCode(codeMatch[1]!),
@@ -153,38 +148,6 @@ export function parseDacPage(html: string): ParsedDacPage {
       ? optionNumbers($, monthSelect).filter((n) => n >= 1 && n <= 12)
       : [],
     dacLimits,
-  }
-}
-
-export function parseTarifa1Page(html: string): ParsedDomesticCanaryPage {
-  const $ = load(html)
-  const consult = findSelectByNameIncludes($, EXPECTED_TARIFA_1.consultMonthSelectNameIncludes)
-  return {
-    page: 'Tarifa1',
-    consultMonthSelectName: selectName(consult),
-    summerStartSelectName: null,
-    consultMonths: consult
-      ? optionNumbers($, consult).filter((n) => n >= 1 && n <= 12)
-      : [],
-  }
-}
-
-export function parseTarifa1BPage(html: string): ParsedDomesticCanaryPage {
-  const $ = load(html)
-  const summer = findSelectByNameIncludes($, EXPECTED_TARIFA_1B.summerStartSelectNameIncludes)
-  let consult: SelectEl | null = null
-  $('select').each((_i, el) => {
-    const name = $(el).attr('name') ?? ''
-    if (!name.includes(EXPECTED_TARIFA_1B.consultMonthSelectNameIncludes)) return
-    consult = $(el)
-  })
-  return {
-    page: 'Tarifa1B',
-    consultMonthSelectName: selectName(consult),
-    summerStartSelectName: selectName(summer),
-    consultMonths: consult
-      ? optionNumbers($, consult).filter((n) => n >= 1 && n <= 12)
-      : [],
   }
 }
 

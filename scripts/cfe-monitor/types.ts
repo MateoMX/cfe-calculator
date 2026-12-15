@@ -1,17 +1,25 @@
-export type MonitorResult = 'no_changes' | 'rates_found' | 'unable_to_check'
+import type {
+  DacMonthRates,
+  DomesticTariffRates,
+  RatePriceKey,
+  RatesFileV1,
+  RateTariffCode,
+} from '../../src/data/rates/schema.ts'
 
-export type FindingKind = 'new_data' | 'structure_change' | 'fetch_error'
+export type SyncResult = 'changed' | 'no_changes' | 'unable_to_check'
 
-export type TariffKind = 'DAC' | 'domestic'
+/**
+ * error: blocks the sync (exit 1, nothing written).
+ * warning: reported in the summary for a human, never auto-applied.
+ * info: context only.
+ */
+export type FindingSeverity = 'error' | 'warning' | 'info'
 
 export interface Finding {
-  kind: FindingKind
+  severity: FindingSeverity
   code: string
   summary: string
-  clearBy: string
-  tariffKind?: TariffKind
   year?: number
-  month?: number
   sourceUrl?: string
 }
 
@@ -49,47 +57,68 @@ export interface ParsedDacPage {
   dacLimits: DacLimitRow[]
 }
 
-export interface ParsedDomesticCanaryPage {
-  page: 'Tarifa1' | 'Tarifa1B'
-  consultMonthSelectName: string | null
-  summerStartSelectName: string | null
-  consultMonths: number[]
+/** Block allowances (kWh) as printed by CFE ("primeros N" / "siguientes N"). */
+export type BlockAllowances = Partial<Record<Exclude<RatePriceKey, 'excedente'>, number>>
+
+/** Allowances seen for one tariff and season, with the month they were read from. */
+export interface AllowanceObservation {
+  season: 'verano' | 'fuera'
+  month: number
+  allowances: BlockAllowances
 }
 
-export interface LiveExtract {
-  agreements: ParsedAgreementsPage
-  dac: ParsedDacPage
-  tarifa1: ParsedDomesticCanaryPage
-  tarifa1b: ParsedDomesticCanaryPage
+export interface ScrapedYear {
+  year: number
+  /** Only months with non-empty tables. */
+  dac: DacMonthRates[]
+  domestic: Partial<Record<RateTariffCode, DomesticTariffRates>>
+  allowances: Partial<Record<RateTariffCode, AllowanceObservation[]>>
 }
 
-export interface RepoBaseline {
-  asOf: string
-  years: number[]
-  latestDacYear: number
-  latestDacMonth: number
+export interface ScrapeResult {
+  /** Years offered by the portal's year select (DAC page). */
+  portalYears: number[]
+  years: ScrapedYear[]
+  /** DAC high-consumption limits read from the DAC page, kWh/month. */
+  dacLimits: DacLimitRow[]
+  /** Agreements (oficios) list, null when the page could not be read. */
+  agreements: ParsedAgreementsPage | null
+  /** Non-fatal scrape findings (warnings/info) and fatal ones (errors). */
+  findings: Finding[]
+  requestCount: number
+}
+
+/** What the app hard-codes and the scrape is checked against (never edited). */
+export interface AppStructure {
+  blocks: Record<RateTariffCode, Record<'verano' | 'fuera', Array<{ key: string; allowanceKwh: number }>>>
   dacLimits: Record<string, number>
-  sourceUrl: string
-  agreementsUrl: string
-  dacUrl: string
-  tarifa1Url: string
-  tarifa1bUrl: string
 }
 
-export interface MonitorReport {
-  result: MonitorResult
+export interface ValueChange {
+  year: number
+  path: string
+  from: number | null
+  to: number | null
+}
+
+export interface SyncReport {
+  result: SyncResult
+  changed: boolean
   checkedAt: string
-  repo: {
-    asOf: string
-    years: number[]
-    latestDacYear: number
-    latestDacMonth: number
-  }
-  pages: Array<{
-    url: string
-    ok: boolean
-    status?: number
-    error?: string
+  outDir: string
+  dryRun: boolean
+  years: Array<{
+    year: number
+    status: 'new' | 'changed' | 'unchanged' | 'skipped'
+    file?: string
+    asOf?: string
+    dacMonths: number[]
+    newDacMonths: number[]
+    preservedDacMonths: number[]
   }>
+  changes: ValueChange[]
+  filesWritten: string[]
   findings: Finding[]
 }
+
+export type { RatesFileV1 }
